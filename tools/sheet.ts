@@ -9,6 +9,7 @@ import { mkdirSync } from 'node:fs';
 import { join, resolve } from 'node:path';
 
 import { formats, frameAt, type FormatName } from '../core/film';
+import { coverageAt } from './coverage';
 import { loadFilmNode } from './lib/films';
 import { args, ffmpeg } from './lib/session';
 import { renderFrames } from './render';
@@ -38,7 +39,9 @@ const inputs = frames.flatMap((f) => ['-i', join(dir, `${String(f).padStart(5, '
 const label = (f: number) => {
   const t = f / film.fps;
   const m = [...film.markers].sort((x, y) => x.t - y.t).filter((x) => x.t <= t + 1e-6).pop();
-  return `${t.toFixed(2)}s  f${f}  ${m?.label ?? ''}`.replace(/:/g, '\\:').replace(/'/g, '');
+  // The screen's share of the frame (the owner wants the set, surface and phone edge, rarely seen).
+  const scr = Math.round(coverageAt(film, t, fmt.width / fmt.height, 32).screen * 100);
+  return `${t.toFixed(2)}s  f${f}  ${m?.label ?? ''}  screen ${scr}`.replace(/:/g, '\\:').replace(/'/g, '');
 };
 const pads = frames.map((f, i) => `[${i}]scale=${w}:${h},drawtext=fontfile='${font}':text='${label(f)}':x=14:y=14:fontsize=18:fontcolor=white@0.9:box=1:boxcolor=black@0.55:boxborderw=6[v${i}]`);
 const rows = Math.ceil(frames.length / cols);

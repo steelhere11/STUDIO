@@ -112,6 +112,7 @@ export const bodyFrag = /* glsl */ `
   uniform float uLightSigma;
   uniform float uLightGain;
   uniform float uAmbient;
+  uniform float uSet;
   uniform vec3 uAlbedo;
   varying vec2 vUv;
   varying vec3 vWorld;
@@ -127,7 +128,7 @@ export const bodyFrag = /* glsl */ `
     float spec = pow(max(dot(N, H), 0.0), 140.0);
     float fres = pow(1.0 - clamp(dot(N, V), 0.0, 1.0), 4.0);
     vec3 col = uAlbedo * (uAmbient + diff * pool * uLightGain) + vec3(spec * 0.08 + fres * 0.025) * (pool * uLightGain + uAmbient);
-    fragColor = vec4(col, vDepth);
+    fragColor = vec4(col * uSet, vDepth);
   }
 `;
 
@@ -139,6 +140,7 @@ export const surfaceFrag = /* glsl */ `
   uniform float uLightSigma;
   uniform float uLightGain;
   uniform float uAmbient;
+  uniform float uSet;
   uniform vec3 uAlbedo;
   uniform vec2 uBodyHalf;   // phone body half size, pt
   uniform float uBodyRadius;
@@ -158,7 +160,7 @@ export const surfaceFrag = /* glsl */ `
     // A faint large-scale unevenness so the ground reads as a surface, not a void.
     float tex = 0.92 + 0.08 * hash12(floor(vWorld.xy / 2.0));
     vec3 col = uAlbedo * tex * (uAmbient + pool * uLightGain) * shadow;
-    fragColor = vec4(col, vDepth);
+    fragColor = vec4(col * uSet, vDepth);
   }
 `;
 

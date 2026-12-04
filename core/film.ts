@@ -60,6 +60,12 @@ export interface Look {
   ambient: number;
   /** 0 = picture, 1 = black. */
   fade: number;
+  /**
+   * Brightness of the set (the surface and the phone's body) against its lit
+   * value, 0–1. Low values sink everything that isn't the display into black,
+   * so a frame's edge that passes the screen reads as darkness, not a table.
+   */
+  set?: number;
   /** Max circle of confusion, fraction of frame height. */
   maxBlur: number;
   /** Depth band kept sharp around the focus, fraction of distance. */

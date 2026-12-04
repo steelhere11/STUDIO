@@ -46,6 +46,29 @@ const SENSOR_SHORT = 20.25;
 const sensorHeight = (aspect: number) => (aspect >= 1 ? SENSOR_SHORT : SENSOR_SHORT / aspect);
 
 /**
+ * Put a camera where a Shot says, for a screen spec and an output aspect. Pure
+ * three.js math (no WebGL): the stage uses it, and so does `tools/coverage.ts`
+ * to measure what the frame sees without rendering.
+ */
+export function placeCamera(cam: THREE.PerspectiveCamera, spec: Pick<ScreenSpec, 'width' | 'height'>, shot: Shot, aspect: number) {
+  const target = new THREE.Vector3(shot.target.x - spec.width / 2, spec.height / 2 - shot.target.y, 0);
+  const az = THREE.MathUtils.degToRad(shot.azimuth);
+  const el = THREE.MathUtils.degToRad(shot.elevation);
+  const dir = new THREE.Vector3(Math.sin(az) * Math.cos(el), -Math.cos(az) * Math.cos(el), Math.sin(el));
+  cam.position.copy(target).addScaledVector(dir, shot.distance);
+  // Image "up" is the far side of the phone from where the camera stands: never degenerate.
+  cam.up.set(-Math.sin(az), Math.cos(az), 0);
+  cam.lookAt(target);
+  cam.rotateZ(THREE.MathUtils.degToRad(shot.roll));
+  cam.fov = THREE.MathUtils.radToDeg(2 * Math.atan(sensorHeight(aspect) / 2 / shot.focalLength));
+  cam.aspect = aspect;
+  cam.near = Math.max(0.5, shot.distance * 0.02);
+  cam.far = shot.distance * 60 + 20000;
+  cam.updateProjectionMatrix();
+  cam.updateMatrixWorld();
+}
+
+/**
  * The stage: one phone lying on a dark surface under a key light. World units
  * are points; the screen lies in the XY plane facing +Z, centred on the origin.
  */
@@ -59,6 +82,7 @@ export class Stage {
   private readonly sigma = { value: 620 };
   private readonly lightGain = { value: 1 };
   private readonly ambient = { value: 0.02 };
+  private readonly setGain = { value: 1 };
 
   constructor(readonly spec: ScreenSpec, placeholder: THREE.Texture) {
     const { width: W, height: H, radius: R, bezel: B, thickness: T } = spec;
@@ -86,7 +110,7 @@ export class Stage {
       glslVersion: THREE.GLSL3,
       vertexShader: sceneVert,
       fragmentShader: bodyFrag,
-      uniforms: { ...shared, uAlbedo: { value: linear(0x0b0b0c) } },
+      uniforms: { ...shared, uSet: this.setGain, uAlbedo: { value: linear(0x0b0b0c) } },
     });
     const bodyShape = roundRect(W + 2 * B, H + 2 * B, R + B);
     const bevel = 3;
@@ -111,6 +135,7 @@ export class Stage {
       fragmentShader: surfaceFrag,
       uniforms: {
         ...shared,
+        uSet: this.setGain,
         uAlbedo: { value: linear(0x2a2a2d) },
         uBodyHalf: { value: new THREE.Vector2(W / 2 + B, H / 2 + B) },
         uBodyRadius: { value: R + B },
@@ -133,28 +158,14 @@ export class Stage {
   }
 
   apply(shot: Shot, look: Look, aspect: number) {
-    const cam = this.camera;
-    const target = this.toWorld(shot.target.x, shot.target.y);
-    const az = THREE.MathUtils.degToRad(shot.azimuth);
-    const el = THREE.MathUtils.degToRad(shot.elevation);
-    const dir = new THREE.Vector3(Math.sin(az) * Math.cos(el), -Math.cos(az) * Math.cos(el), Math.sin(el));
-    cam.position.copy(target).addScaledVector(dir, shot.distance);
-    // Image "up" is the far side of the phone from where the camera stands: never degenerate.
-    cam.up.set(-Math.sin(az), Math.cos(az), 0);
-    cam.lookAt(target);
-    cam.rotateZ(THREE.MathUtils.degToRad(shot.roll));
-    cam.fov = THREE.MathUtils.radToDeg(2 * Math.atan(sensorHeight(aspect) / 2 / shot.focalLength));
-    cam.aspect = aspect;
-    cam.near = Math.max(0.5, shot.distance * 0.02);
-    cam.far = shot.distance * 60 + 20000;
-    cam.updateProjectionMatrix();
-    cam.updateMatrixWorld();
+    placeCamera(this.camera, this.spec, shot, aspect);
 
     const L = this.toWorld(look.light.x, look.light.y, 1400);
     this.lightUniform.value.copy(L);
     this.sigma.value = look.light.sigma;
     this.lightGain.value = look.light.gain;
     this.ambient.value = look.ambient;
+    this.setGain.value = look.set ?? 1;
     this.screenMat.uniforms.uMask.value = look.pixelMask;
     this.screenMat.uniforms.uGain.value = look.screenGain;
   }

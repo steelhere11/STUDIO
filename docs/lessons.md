@@ -6,6 +6,10 @@ something we measured or learned the hard way.
 
 ## Owner rulings
 
+- 2026-12-04 (round 2) — Seen: the opening of «Registrar un pago». **Keep the display's subpixels in macro**: the owner likes seeing the phone's pixels.
+- 2026-12-04 (round 2) — **Show much less of the 3D set**: the surface the phone lies on and the phone's edge should rarely be on screen. The screen is the picture; the phone is a frame we glimpse at most. Their biggest note. Measured per frame by `npm run coverage` (see Lessons → Camera).
+- 2026-12-04 (round 2) — **Show the receipt and other parts of the product** (their words: "maybe we could also show our receipt or other things").
+- 2026-12-04 (round 2) — No notes yet on sound, the end card (slogan, «klubu.app»), length or the night look: those stay drafts (below).
 - 2026-12-04 — First film: **registering a payment** (HASHMRK). On-screen text in **Spanish** (the app's own es-MX UI).
 - 2026-12-04 — The system lives in its own private repo, **Studio**, for HASHMRK and other projects.
 - 2026-12-04 — Owner's machine: **HP ZBook 15 G5** (Windows, no Apple Silicon). The studio runs there in Chrome; heavy renders can run there with `STUDIO_GPU=1` or in a cloud session in software.

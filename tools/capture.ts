@@ -67,14 +67,17 @@ export async function capture(id: string, opts: { to?: number } = {}) {
   let next = 0;
   const t0 = Date.now();
 
-  const recordLayout = async (t: number) => {
+  const recordLayout = async (t: number, cue?: Cue) => {
     if (!session.probe) return;
-    // `name` is where an element was first seen; `name.rest` where it was last seen (a sheet that rises comes to rest).
+    // `name` is where an element was first seen; `name.rest` where it was last seen (a sheet that rises comes to
+    // rest); `name@<cue target>` where it was just before that cue (a sheet at rest before a tap closes it).
+    const tag = cue?.target ? cue.target.split('@')[0] : null;
     for (const [k, r] of Object.entries(await session.probe())) {
       if (!r) continue;
       const rec = { ...r, t: Math.round(t * 1000) / 1000 };
       if (!layout[k]) layout[k] = rec;
       layout[`${k}.rest`] = rec;
+      if (tag && cue?.kind === 'tap') layout[`${k}@${tag}`] = rec;
     }
   };
 
@@ -89,7 +92,7 @@ export async function capture(id: string, opts: { to?: number } = {}) {
           await session.advance(at - clock);
           clock = at;
         }
-        await recordLayout(cue.t);
+        await recordLayout(cue.t, cue);
         await session.perform(cue);
       }
       if (target > clock) {

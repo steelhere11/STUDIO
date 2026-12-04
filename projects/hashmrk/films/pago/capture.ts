@@ -25,6 +25,15 @@ const PROBES: Record<string, (page: import('playwright').Page) => import('playwr
   transfer: (p) => p.getByTestId('record-payment-method-transfer').first(),
   submit: (p) => p.getByTestId('record-payment-submit').first(),
   receipt: (p) => p.getByTestId('finance-recorded').first(),
+  /** The receipt's body (from «Sofía Ramírez» to «Listo»). */
+  rcpt: (p) => p.getByTestId('recorded-sheet').first(),
+  done: (p) => p.getByTestId('recorded-done').first(),
+  /** After the payment: «✓ Nadie atrasado» under the hero, the cells, her payment on top of «Pagos recientes». */
+  clear: (p) => p.getByTestId('finance-hero-clear').first(),
+  heroCard: (p) => p.getByTestId('finance-hero').first(),
+  cells: (p) => p.getByTestId('finance-hero-cells').first(),
+  recent: (p) => p.getByTestId(/^recent-payment-/).first(),
+  chart: (p) => p.getByTestId('finance-week-chart').first(),
 };
 
 const script: CaptureScript = {

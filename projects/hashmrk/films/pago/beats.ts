@@ -27,9 +27,11 @@ export const beats = {
   submit: 8.9,
   /** From the press to the app's own success accent (the app plays it as the RPC answers). */
   payLatency: 0.06,
-  black: 12.7,
-  card: 13.3,
-  end: 16.0,
+  /** «Listo» on the receipt: the sheet drops (0.63 s) onto Finanzas, «Nadie atrasado», her payment on top. */
+  done: 11.7,
+  black: 15.2,
+  card: 15.8,
+  end: 18.5,
 };
 
 /** Sofía Ramírez on the set (projects/hashmrk/set/fixtures.ts DEMO.players[0]); kept literal so the film stays browser-safe. */
@@ -43,6 +45,7 @@ export const targets = {
   september: 'apply-0b110001-0000-4000-8000-000000000001@0.25',
   transfer: 'record-payment-method-transfer',
   submit: 'record-payment-submit',
+  done: 'recorded-done',
 };
 
 export interface Box {
