@@ -1,0 +1,147 @@
+import type { Score } from './score';
+
+/**
+ * A film is plain data plus pure functions of time. Nothing in here touches
+ * the DOM, WebGL or audio, so the same definition drives the studio's live
+ * preview, the headless render, the UI capture and the score.
+ */
+
+/** The phone screen the UI is filmed on, in points (1 world unit = 1 pt). */
+export interface ScreenSpec {
+  width: number;
+  height: number;
+  /** Device pixels per point: the captured UI is width*scale × height*scale. */
+  scale: number;
+  /** Screen corner radius, pt. */
+  radius: number;
+  /** Bezel around the glass, pt. */
+  bezel: number;
+  /** Body thickness under the glass, pt. */
+  thickness: number;
+}
+
+/** Everything the camera does at one instant. */
+export interface Shot {
+  /** What the lens points at, in screen points (0,0 = the screen's top-left). */
+  target: { x: number; y: number };
+  /** Lens to target, pt. */
+  distance: number;
+  /** Degrees around the screen normal; 0 = from below the phone, looking up it. */
+  azimuth: number;
+  /** Degrees above the screen plane; 90 = straight down on it. */
+  elevation: number;
+  /** Degrees around the view axis. */
+  roll: number;
+  /** Lens focal length, mm, on a film back whose short side is 20.25 mm (36 mm wide at 16:9). */
+  focalLength: number;
+  /** Focus distance, pt from the lens. Defaults to `distance`. */
+  focus?: number;
+  /** Blur strength: circle of confusion as a fraction of frame height per unit of relative defocus. */
+  blur: number;
+}
+
+/** The film stock and lighting at one instant. */
+export interface Look {
+  exposure: number;
+  /** How strongly the display's subpixels show when the camera is close enough (0–1). */
+  pixelMask: number;
+  /** Screen brightness multiplier (linear). */
+  screenGain: number;
+  bloom: number;
+  vignette: number;
+  grain: number;
+  /** Lateral chromatic aberration at the frame's corners, fraction of frame width. */
+  aberration: number;
+  /** Tone curve shoulder knee (0–1): where highlights start to roll off. */
+  shoulder: number;
+  /** Key light: a Gaussian pool on the stage, in screen points; sigma in pt. */
+  light: { x: number; y: number; sigma: number; gain: number };
+  /** Ambient fill (linear). */
+  ambient: number;
+  /** 0 = picture, 1 = black. */
+  fade: number;
+  /** Max circle of confusion, fraction of frame height. */
+  maxBlur: number;
+  /** Depth band kept sharp around the focus, fraction of distance. */
+  inFocus: number;
+}
+
+export interface Marker {
+  t: number;
+  label: string;
+}
+
+/**
+ * A cue is a timed event in the film's single timeline. The set performs the
+ * UI cues (taps, keys) on the real app while it is captured; the score plays
+ * sounds on the same cues. One list, so picture and sound cannot drift.
+ */
+export interface Cue {
+  t: number;
+  /** `tap` presses a UI element; `key` types one key; `sound` is score-only. */
+  kind: 'tap' | 'key' | 'sound' | 'mark';
+  /** For tap: a data-testid (or text=...) selector. For key: the key. */
+  target?: string;
+  /** Free label shown on the timeline. */
+  label?: string;
+  /** Which score voice answers it, if any. */
+  voice?: string;
+}
+
+/** A card composited over the picture (title, end card). */
+export interface Overlay {
+  /** Image path under out/ or the project, served by the studio. */
+  src: string;
+  opacity: number;
+}
+
+export interface Film {
+  id: string;
+  title: string;
+  fps: number;
+  duration: number;
+  screen: ScreenSpec;
+  markers: Marker[];
+  cues: Cue[];
+  /** Where the captured UI frames are (relative to the repo root). */
+  uiDir: string;
+  /** The camera at t. `aspect` (width / height) lets a film reframe for 9:16 or 1:1. */
+  shotAt(t: number, aspect?: number): Shot;
+  lookAt(t: number): Look;
+  /** UI time shown at film time t (identity unless the film holds or retimes the UI). */
+  uiAt?(t: number): number;
+  overlayAt?(t: number): Overlay | null;
+  /** The sound, built from the same cues and curves. */
+  score?: Score;
+}
+
+export const frameCount = (film: Pick<Film, 'fps' | 'duration'>) => Math.round(film.fps * film.duration);
+export const timeOfFrame = (film: Pick<Film, 'fps'>, frame: number) => frame / film.fps;
+export const frameAt = (film: Pick<Film, 'fps'>, t: number) => Math.floor(t * film.fps + 1e-6);
+
+export const defaultLook: Look = {
+  exposure: 1.6,
+  pixelMask: 1,
+  screenGain: 1,
+  bloom: 0.5,
+  vignette: 0.55,
+  grain: 0.05,
+  aberration: 0.0012,
+  shoulder: 0.7,
+  light: { x: 196, y: 300, sigma: 620, gain: 1 },
+  ambient: 0.02,
+  fade: 0,
+  maxBlur: 0.045,
+  inFocus: 0.012,
+};
+
+/** Size presets: one film, every format. */
+export const formats = {
+  '16:9': { width: 1920, height: 1080 },
+  '16:9-4k': { width: 3840, height: 2160 },
+  '9:16': { width: 1080, height: 1920 },
+  '1:1': { width: 1080, height: 1080 },
+  '4:5': { width: 1080, height: 1350 },
+  preview: { width: 960, height: 540 },
+} as const;
+export type FormatName = keyof typeof formats;

@@ -1,0 +1,73 @@
+# Studio
+
+Product films from code. The real product UI is captured frame by frame under
+a frozen clock, laid on a phone in a three.js stage, filmed through a virtual
+lens (depth of field, bloom, grain), and scored in Web Audio from the same
+timeline. One film definition makes the 16:9 master, the 9:16 / 1:1 social
+cuts and the muted landing-page loop.
+
+Started from Alasdair Monk's Rex trailer method — see
+[`docs/reference-rex.md`](docs/reference-rex.md) — and
+[`docs/how-it-works.md`](docs/how-it-works.md) for this engine.
+
+## Setup
+
+Node 20+, ffmpeg on the PATH, and Playwright's Chromium.
+
+**Windows (PowerShell):**
+
+```powershell
+winget install OpenJS.NodeJS.LTS
+winget install Gyan.FFmpeg
+git clone https://github.com/steelhere11/Studio.git
+cd Studio
+npm install
+npx playwright install chromium
+```
+
+**Linux / macOS:** the same with your package manager.
+
+## Use
+
+```bash
+npm run studio
+```
+
+Opens the studio at http://localhost:5190: pick a film, scrub, play with the
+score, tune the look with the sliders (they override the film's `lookAt` live;
+"Copy overrides as JSON" to paste them back into the film).
+
+```bash
+npm run film -- --film hashmrk/pago --social --hero 5:11
+```
+
+Renders everything for a film into `out/hashmrk/pago/deliver/`. On a machine
+with a GPU, prefix `STUDIO_GPU=1` (PowerShell: `$env:STUDIO_GPU=1;`) to render
+on it: much faster than software rendering.
+
+Step by step: `npm run capture`, `npm run score`, `npm run card`, `npm run
+render`, `npm run encode` (see `CLAUDE.md` for flags).
+
+## Capturing HASHMRK
+
+The HASHMRK set runs the app's own web export with a made-up demo team
+(«Halcones Flag», `projects/hashmrk/set/fixtures.ts`): no backend, no real
+data, every other host refused. With a flag-manager checkout next to this one
+(`npm install` done there), build the export once per UI change, then capture:
+
+```bash
+npm run hashmrk:web
+npm run capture -- --film hashmrk/pago
+```
+
+`FLAG_MANAGER_DIR` points at another checkout; `HASHMRK_WEB` at an export
+built elsewhere. `npx tsx projects/hashmrk/set/walk.ts` walks the whole
+payment flow and screenshots each step (a quick check that the set still
+works after an app change).
+
+## Make a new film
+
+Copy `projects/hashmrk/films/pago/` to a new folder: `beats.ts` (times and
+screen positions), `film.ts` (cues, poses, look, score), `capture.ts` (how to
+perform the cues on the product). For a new product, add
+`projects/<product>/` with its set, brand, sounds and cards.

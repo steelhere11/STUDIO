@@ -1,0 +1,118 @@
+import * as THREE from 'three';
+
+import { frameAt, type Film } from '../core/film';
+import { loadImageTexture, UiFrames } from './frames';
+import { Post, QUALITY, type Quality } from './post';
+import { Stage } from './stage';
+
+export interface PlayerOptions {
+  width: number;
+  height: number;
+  quality: Quality;
+  /** Keep the drawing buffer for readPixels (headless render). */
+  preserve?: boolean;
+}
+
+/**
+ * Renders any instant of a film. Stateless between calls: the picture at t
+ * depends only on the film's functions and the captured UI.
+ */
+export class FilmPlayer {
+  readonly renderer: THREE.WebGLRenderer;
+  readonly stage: Stage;
+  readonly post: Post;
+  private overlays = new Map<string, Promise<THREE.Texture>>();
+  private blankUi: THREE.DataTexture;
+
+  private constructor(
+    readonly canvas: HTMLCanvasElement,
+    readonly film: Film,
+    readonly frames: UiFrames | null,
+    opts: PlayerOptions,
+  ) {
+    this.renderer = new THREE.WebGLRenderer({
+      canvas,
+      antialias: false,
+      alpha: false,
+      preserveDrawingBuffer: !!opts.preserve,
+      powerPreference: 'high-performance',
+    });
+    this.renderer.outputColorSpace = THREE.LinearSRGBColorSpace;
+    this.renderer.toneMapping = THREE.NoToneMapping;
+    this.renderer.setPixelRatio(1);
+    this.blankUi = new THREE.DataTexture(new Uint8Array([10, 10, 12, 255]), 1, 1);
+    this.blankUi.needsUpdate = true;
+    this.stage = new Stage(film.screen, this.blankUi);
+    this.post = new Post(this.renderer, opts.quality);
+    this.setSize(opts.width, opts.height);
+  }
+
+  static async create(canvas: HTMLCanvasElement, film: Film, opts: PlayerOptions): Promise<FilmPlayer> {
+    // A throwaway renderer is not needed: UiFrames only reads capabilities, so build the player first.
+    const player = new FilmPlayer(canvas, film, null, opts);
+    try {
+      const frames = await UiFrames.load(`/${film.uiDir}`, player.renderer);
+      (player as { frames: UiFrames | null }).frames = frames;
+    } catch (err) {
+      console.warn(String(err));
+    }
+    return player;
+  }
+
+  setSize(width: number, height: number) {
+    this.renderer.setSize(width, height, false);
+    this.post.setSize(width, height);
+  }
+
+  setQuality(q: Quality | keyof typeof QUALITY) {
+    this.post.setQuality(typeof q === 'string' ? QUALITY[q] : q);
+  }
+
+  get size() {
+    return { width: this.post.width, height: this.post.height };
+  }
+
+  /** '16x9', '9x16', '1x1', '4x5' from the output size: cards are rendered per aspect. */
+  get aspect(): string {
+    const r = this.post.width / this.post.height;
+    const known: [string, number][] = [['16x9', 16 / 9], ['9x16', 9 / 16], ['1x1', 1], ['4x5', 4 / 5]];
+    return known.reduce((best, k) => (Math.abs(k[1] - r) < Math.abs(best[1] - r) ? k : best))[0];
+  }
+
+  private overlay(src: string) {
+    src = src.replace('{aspect}', this.aspect);
+    let p = this.overlays.get(src);
+    if (!p) {
+      p = loadImageTexture(src.startsWith('/') ? src : `/${src}`);
+      this.overlays.set(src, p);
+    }
+    return p;
+  }
+
+  /** Everything needed for time t, loaded before the synchronous draw. */
+  async renderAt(t: number) {
+    const film = this.film;
+    const u = film.uiAt ? film.uiAt(t) : t;
+    if (this.frames) this.stage.setUi(await this.frames.texture(this.frames.fileAt(u)));
+    const ov = film.overlayAt?.(t) ?? null;
+    const overlay = ov && ov.opacity > 0 ? { texture: await this.overlay(ov.src), opacity: ov.opacity } : { texture: null, opacity: 0 };
+    const { width, height } = this.size;
+    const shot = film.shotAt(t, width / height);
+    const look = film.lookAt(t);
+    this.stage.apply(shot, look, width / height);
+    this.post.render(this.stage.scene, this.stage.camera, shot, look, frameAt(film, t), overlay);
+  }
+
+  /** RGBA bytes of the last frame, top row first. */
+  readPixels(): Uint8Array {
+    const gl = this.renderer.getContext();
+    const { width, height } = this.size;
+    const buf = new Uint8Array(width * height * 4);
+    gl.readPixels(0, 0, width, height, gl.RGBA, gl.UNSIGNED_BYTE, buf);
+    // Flip rows (GL is bottom-up).
+    const row = width * 4;
+    const out = new Uint8Array(buf.length);
+    for (let y = 0; y < height; y++) out.set(buf.subarray((height - 1 - y) * row, (height - y) * row), y * row);
+    return out;
+  }
+}

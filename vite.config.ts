@@ -1,0 +1,18 @@
+import { resolve } from 'node:path';
+import { defineConfig } from 'vite';
+
+// One dev server for the studio (live preview) and the render page (headless bounce).
+// Captured UI frames and renders live under out/, served as /out/...
+export default defineConfig({
+  root: '.',
+  publicDir: false,
+  server: { port: 5190, strictPort: true, fs: { allow: ['.'] } },
+  build: {
+    rollupOptions: {
+      input: {
+        studio: resolve(import.meta.dirname, 'index.html'),
+        render: resolve(import.meta.dirname, 'render.html'),
+      },
+    },
+  },
+});

@@ -1,0 +1,166 @@
+import * as THREE from 'three';
+
+import type { Look, ScreenSpec, Shot } from '../core/film';
+import { bodyFrag, sceneVert, screenFrag, surfaceFrag } from './shaders';
+
+/** sRGB hex → linear rgb triple. */
+export function linear(hex: number): THREE.Color {
+  return new THREE.Color().setHex(hex, THREE.SRGBColorSpace);
+}
+
+function roundRect(w: number, h: number, r: number): THREE.Shape {
+  const s = new THREE.Shape();
+  const x = -w / 2;
+  const y = -h / 2;
+  s.moveTo(x + r, y);
+  s.lineTo(x + w - r, y);
+  s.quadraticCurveTo(x + w, y, x + w, y + r);
+  s.lineTo(x + w, y + h - r);
+  s.quadraticCurveTo(x + w, y + h, x + w - r, y + h);
+  s.lineTo(x + r, y + h);
+  s.quadraticCurveTo(x, y + h, x, y + h - r);
+  s.lineTo(x, y + r);
+  s.quadraticCurveTo(x, y, x + r, y);
+  return s;
+}
+
+/** A rounded rectangle face with 0–1 uvs over its bounding box. */
+function roundRectGeometry(w: number, h: number, r: number): THREE.BufferGeometry {
+  const g = new THREE.ShapeGeometry(roundRect(w, h, r), 24);
+  const pos = g.getAttribute('position');
+  const uv = new Float32Array(pos.count * 2);
+  for (let i = 0; i < pos.count; i++) {
+    uv[i * 2] = (pos.getX(i) + w / 2) / w;
+    uv[i * 2 + 1] = (pos.getY(i) + h / 2) / h;
+  }
+  g.setAttribute('uv', new THREE.BufferAttribute(uv, 2));
+  return g;
+}
+
+/**
+ * The film back's SHORT side, mm: 20.25 (a 36 mm wide 16:9 frame). Every
+ * format keeps it, so a subject fills the same share of the short side in
+ * 16:9, 9:16 and 1:1 and one shot list serves them all.
+ */
+const SENSOR_SHORT = 20.25;
+const sensorHeight = (aspect: number) => (aspect >= 1 ? SENSOR_SHORT : SENSOR_SHORT / aspect);
+
+/**
+ * The stage: one phone lying on a dark surface under a key light. World units
+ * are points; the screen lies in the XY plane facing +Z, centred on the origin.
+ */
+export class Stage {
+  readonly scene = new THREE.Scene();
+  readonly camera = new THREE.PerspectiveCamera(30, 16 / 9, 1, 50000);
+  readonly screenMat: THREE.ShaderMaterial;
+  readonly bodyMat: THREE.ShaderMaterial;
+  readonly surfaceMat: THREE.ShaderMaterial;
+  private readonly lightUniform = { value: new THREE.Vector3() };
+  private readonly sigma = { value: 620 };
+  private readonly lightGain = { value: 1 };
+  private readonly ambient = { value: 0.02 };
+
+  constructor(readonly spec: ScreenSpec, placeholder: THREE.Texture) {
+    const { width: W, height: H, radius: R, bezel: B, thickness: T } = spec;
+    const shared = { uLight: this.lightUniform, uLightSigma: this.sigma, uLightGain: this.lightGain, uAmbient: this.ambient };
+
+    this.screenMat = new THREE.ShaderMaterial({
+      glslVersion: THREE.GLSL3,
+      vertexShader: sceneVert,
+      fragmentShader: screenFrag,
+      uniforms: {
+        ...shared,
+        uUi: { value: placeholder },
+        uUiSize: { value: new THREE.Vector2(W * spec.scale, H * spec.scale) },
+        uMask: { value: 1 },
+        uGain: { value: 1 },
+        uHalf: { value: new THREE.Vector2(W / 2, H / 2) },
+        uRadius: { value: R },
+      },
+    });
+    const screen = new THREE.Mesh(roundRectGeometry(W, H, R), this.screenMat);
+    screen.position.z = 0.6;
+    this.scene.add(screen);
+
+    this.bodyMat = new THREE.ShaderMaterial({
+      glslVersion: THREE.GLSL3,
+      vertexShader: sceneVert,
+      fragmentShader: bodyFrag,
+      uniforms: { ...shared, uAlbedo: { value: linear(0x0b0b0c) } },
+    });
+    const bodyShape = roundRect(W + 2 * B, H + 2 * B, R + B);
+    const bevel = 3;
+    const body = new THREE.Mesh(
+      new THREE.ExtrudeGeometry(bodyShape, {
+        depth: T - 2 * bevel,
+        bevelEnabled: true,
+        bevelThickness: bevel,
+        bevelSize: bevel,
+        bevelSegments: 4,
+        curveSegments: 24,
+      }),
+      this.bodyMat,
+    );
+    // Extrusion runs 0..depth along +Z (bevel adds ±bevel); its top face sits just under the glass.
+    body.position.z = -(T - bevel);
+    this.scene.add(body);
+
+    this.surfaceMat = new THREE.ShaderMaterial({
+      glslVersion: THREE.GLSL3,
+      vertexShader: sceneVert,
+      fragmentShader: surfaceFrag,
+      uniforms: {
+        ...shared,
+        uAlbedo: { value: linear(0x2a2a2d) },
+        uBodyHalf: { value: new THREE.Vector2(W / 2 + B, H / 2 + B) },
+        uBodyRadius: { value: R + B },
+      },
+    });
+    const surface = new THREE.Mesh(new THREE.PlaneGeometry(60000, 60000), this.surfaceMat);
+    surface.position.z = -T - 0.5;
+    this.scene.add(surface);
+  }
+
+  /** Screen points (top-left origin) → world. */
+  toWorld(x: number, y: number, z = 0): THREE.Vector3 {
+    return new THREE.Vector3(x - this.spec.width / 2, this.spec.height / 2 - y, z);
+  }
+
+  setUi(texture: THREE.Texture) {
+    this.screenMat.uniforms.uUi.value = texture;
+    const img = texture.image as { width?: number; height?: number } | undefined;
+    if (img?.width && img?.height) this.screenMat.uniforms.uUiSize.value.set(img.width, img.height);
+  }
+
+  apply(shot: Shot, look: Look, aspect: number) {
+    const cam = this.camera;
+    const target = this.toWorld(shot.target.x, shot.target.y);
+    const az = THREE.MathUtils.degToRad(shot.azimuth);
+    const el = THREE.MathUtils.degToRad(shot.elevation);
+    const dir = new THREE.Vector3(Math.sin(az) * Math.cos(el), -Math.cos(az) * Math.cos(el), Math.sin(el));
+    cam.position.copy(target).addScaledVector(dir, shot.distance);
+    // Image "up" is the far side of the phone from where the camera stands: never degenerate.
+    cam.up.set(-Math.sin(az), Math.cos(az), 0);
+    cam.lookAt(target);
+    cam.rotateZ(THREE.MathUtils.degToRad(shot.roll));
+    cam.fov = THREE.MathUtils.radToDeg(2 * Math.atan(sensorHeight(aspect) / 2 / shot.focalLength));
+    cam.aspect = aspect;
+    cam.near = Math.max(0.5, shot.distance * 0.02);
+    cam.far = shot.distance * 60 + 20000;
+    cam.updateProjectionMatrix();
+    cam.updateMatrixWorld();
+
+    const L = this.toWorld(look.light.x, look.light.y, 1400);
+    this.lightUniform.value.copy(L);
+    this.sigma.value = look.light.sigma;
+    this.lightGain.value = look.light.gain;
+    this.ambient.value = look.ambient;
+    this.screenMat.uniforms.uMask.value = look.pixelMask;
+    this.screenMat.uniforms.uGain.value = look.screenGain;
+  }
+
+  /** Vertical field of view for a lens at an aspect ratio (for the inspector). */
+  static fovOf(focalLength: number, aspect: number) {
+    return THREE.MathUtils.radToDeg(2 * Math.atan(sensorHeight(aspect) / 2 / focalLength));
+  }
+}

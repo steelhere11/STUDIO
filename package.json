@@ -1,0 +1,32 @@
+{
+  "name": "studio",
+  "private": true,
+  "type": "module",
+  "description": "Code-driven film studio: real product UI filmed in three.js, scored in Web Audio, rendered frame by frame.",
+  "scripts": {
+    "studio": "vite --port 5190",
+    "capture": "tsx tools/capture.ts",
+    "score": "tsx tools/score.ts",
+    "render": "tsx tools/render.ts",
+    "encode": "tsx tools/encode.ts",
+    "film": "tsx tools/film.ts",
+    "typecheck": "tsc --noEmit",
+    "card": "tsx tools/card.ts",
+    "sheet": "tsx tools/sheet.ts",
+    "hashmrk:web": "tsx projects/hashmrk/set/build-web.ts"
+  },
+  "dependencies": {
+    "three": "^0.187.0"
+  },
+  "devDependencies": {
+    "@types/node": "^22.20.0",
+    "@types/three": "^0.187.0",
+    "playwright": "1.63.0",
+    "tsx": "^4.23.0",
+    "typescript": "~5.9.3",
+    "vite": "^8.4.1"
+  },
+  "engines": {
+    "node": ">=20"
+  }
+}

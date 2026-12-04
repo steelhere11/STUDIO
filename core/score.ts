@@ -1,0 +1,63 @@
+/**
+ * A score is a set of named tracks plus a build function that schedules
+ * voices on them for a whole film, from the same cues and curves the picture
+ * uses. Rendered offline (OfflineAudioContext), so it is deterministic and
+ * exactly as long as the film.
+ */
+
+export interface TrackSpec {
+  id: string;
+  label: string;
+  /** Timeline / mixer colour. */
+  color: string;
+  /** Fader, dB. */
+  gain: number;
+  /** -1 left … 1 right. */
+  pan?: number;
+  /** Reverb send, linear 0–1. */
+  send?: number;
+  mute?: boolean;
+  /** One line on what the track is (shown in the mixer). */
+  note?: string;
+}
+
+export interface ReverbSpec {
+  /** Impulse length, s. */
+  seconds: number;
+  /** Exponential decay steepness (higher = shorter tail). */
+  decay: number;
+  /** Damping: the tail's low-pass at its end, Hz. */
+  damp: number;
+  /** Pre-delay, s. */
+  predelay: number;
+  /** Return level, dB. */
+  gain: number;
+}
+
+export interface MasterSpec {
+  /** Integrated loudness target, LUFS (finals are normalised to this). */
+  loudness: number;
+  /** True-peak ceiling, dBTP. */
+  truePeak: number;
+}
+
+/** What a score's build function gets. All times are film seconds. */
+export interface ScoreKit {
+  ctx: BaseAudioContext;
+  duration: number;
+  /** The input of a track: connect voices here. */
+  track(id: string): AudioNode;
+  /** A sample from the project (path relative to the repo root), decoded once per render. */
+  sample(path: string): Promise<AudioBuffer>;
+  /** Seeded random in [0, 1): same score, same noise, every render. */
+  random(): number;
+  /** Write a curve f(t) into an AudioParam over [t0, t1]. */
+  automate(param: AudioParam, f: (t: number) => number, t0: number, t1: number, rate?: number): void;
+}
+
+export interface Score {
+  tracks: TrackSpec[];
+  reverb: ReverbSpec;
+  master: MasterSpec;
+  build(kit: ScoreKit): void | Promise<void>;
+}

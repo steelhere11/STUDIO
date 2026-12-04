@@ -1,0 +1,65 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Studio</title>
+    <link rel="stylesheet" href="/studio/style.css" />
+  </head>
+  <body>
+    <header class="bar">
+      <span class="brand">studio</span>
+      <select id="film" title="Film"></select>
+      <span class="sep">·</span>
+      <span id="marker" class="dim">—</span>
+      <span class="grow"></span>
+      <select id="format" title="Format">
+        <option value="16:9">16:9</option>
+        <option value="9:16">9:16</option>
+        <option value="1:1">1:1</option>
+        <option value="4:5">4:5</option>
+      </select>
+      <select id="quality" title="Preview quality">
+        <option value="draft">draft</option>
+        <option value="preview" selected>preview</option>
+        <option value="final">final</option>
+      </select>
+      <select id="res" title="Preview resolution">
+        <option value="0.33">⅓ res</option>
+        <option value="0.5" selected>½ res</option>
+        <option value="1">full res</option>
+      </select>
+    </header>
+
+    <section class="transport">
+      <button id="home" title="Start (Home)">⏮</button>
+      <button id="prevMark" title="Previous marker (Shift+←)">⇤</button>
+      <button id="back" title="Frame back (←)">◂</button>
+      <button id="play" class="play" title="Play / pause (Space)">▶</button>
+      <button id="fwd" title="Frame forward (→)">▸</button>
+      <button id="nextMark" title="Next marker (Shift+→)">⇥</button>
+      <button id="loop" title="Loop (L)">⟲</button>
+      <div class="clock">
+        <div><b id="tc">00:00:00:00</b><i>SMPTE · <span id="fpsLabel">24</span> FPS</i></div>
+        <div><b id="frameNo">0</b><i>FRAME · OF <span id="frameTotal">0</span></i></div>
+        <div><b id="ms">0 ms</b><i>RENDER</i></div>
+      </div>
+      <span class="grow"></span>
+      <label class="check"><input type="checkbox" id="mute" /> mute</label>
+    </section>
+
+    <main class="main">
+      <section class="viewport" id="viewport">
+        <canvas id="canvas"></canvas>
+        <div class="vp-label"><span>FILM</span> <span id="vpInfo" class="dim"></span></div>
+      </section>
+      <aside class="inspector" id="inspector"></aside>
+    </main>
+
+    <section class="timeline" id="timeline">
+      <canvas id="tl"></canvas>
+    </section>
+
+    <script type="module" src="/studio/main.ts"></script>
+  </body>
+</html>
