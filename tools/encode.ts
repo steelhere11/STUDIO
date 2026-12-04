@@ -4,7 +4,7 @@
  *   npm run encode -- --film hashmrk/pago [--format 16:9] [--preset master|social|hero]
  *                     [--lufs -14] [--from 0 --to 6.5]
  *
- * master: H.264 High, CRF 14, AAC 320k, the score's own loudness (−16 LUFS).
+ * master: H.264 High, CRF 16, AAC 320k, the score's own loudness (−16 LUFS).
  * social: same picture, audio re-mastered to −14 LUFS (where the feeds normalise).
  * hero:   muted, a time range, small H.264 + VP9 WebM and a poster JPEG, for a
  *         landing-page loop (show the poster to visitors who reduce motion).
@@ -59,7 +59,7 @@ export async function encode(opts: { film: string; format?: string; preset?: str
     '-i', frames,
     ...(hasAudio ? ['-i', audio] : []),
     '-vf', scaleTo709,
-    '-c:v', 'libx264', '-profile:v', 'high', '-crf', preset === 'social' ? '17' : '14', '-preset', 'slow', '-tune', 'film', '-pix_fmt', 'yuv420p', ...color,
+    '-c:v', 'libx264', '-profile:v', 'high', '-crf', preset === 'social' ? '18' : '16', '-preset', 'slow', '-tune', 'film', '-pix_fmt', 'yuv420p', ...color,
     ...(hasAudio ? ['-c:a', 'aac', '-b:a', '320k', '-ar', '48000', '-shortest'] : []),
     '-movflags', '+faststart',
     out,

@@ -82,7 +82,7 @@ and per-stem levels at the playhead. State lives in the URL hash.
 
 `tools/render.ts` opens `render.html` headless, renders each frame, reads it
 back and writes a PNG (resumable by range). `tools/encode.ts` makes the
-master (H.264 High CRF 14, AAC 320k, BT.709 tags), a social cut (audio at −14
+master (H.264 High CRF 16, AAC 320k, BT.709 tags; film grain is costly to encode, so masters run ~5 MB a second), a social cut (audio at −14
 LUFS) and a hero loop (muted, small MP4 + VP9 WebM + poster).
 
 Speeds measured in a 4-vCPU cloud container without a GPU: preview frames
