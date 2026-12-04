@@ -67,6 +67,26 @@ const P: Record<string, Pose> = {
   receiptEnd: pose({ x: receipt.x + 10, y: receipt.y + 14 }, 700, -8, 62, -2, 36, 0.05),
 };
 
+/**
+ * Portrait (9:16, 4:5) reframes: the frame is narrow, so medium shots centre
+ * on the screen's width and step back; the wide comes closer because the
+ * phone is tall like the frame. Only what differs from P.
+ */
+const PORTRAIT: Record<string, Partial<Pose>> = {
+  macroA: { target: { x: late.x + 4, y: late.y }, distance: 64 },
+  macroB: { target: { x: late.x + 40, y: late.y + 1 }, distance: 70 },
+  plus: { target: { x: plus.x - 110, y: plus.y - 150 }, distance: 560 },
+  pick: { target: { x: 150, y: row.y + 40 }, distance: 620 },
+  amountA: { target: { x: 46, y: amount.y + 2 }, distance: 390 },
+  amountB: { target: { x: 60, y: amount.y + 4 }, distance: 370 },
+  form: { target: { x: 168, y: (sept.y + transfer.y) / 2 + 10 }, distance: 820 },
+  wide: { target: { x: 196, y: 460 }, distance: 1040 },
+  receipt: { target: { x: 196, y: receipt.y + 30 }, distance: 900 },
+  receiptEnd: { target: { x: 196, y: receipt.y + 40 }, distance: 800 },
+};
+
+const poseFor = (name: string, aspect: number): Pose => (aspect < 1 ? { ...P[name], ...PORTRAIT[name] } : P[name]);
+
 function blendPose(a: Pose, b: Pose, k: number): Pose {
   // Distance blends in log space so a pull back reads as one steady dolly.
   return {
@@ -94,18 +114,18 @@ const moves: [number, number, string, string, (k: number) => number][] = [
   [B.submit + 2.0, B.black, 'receipt', 'receiptEnd', lin],
 ];
 
-function poseAt(t: number): Pose {
+function poseAt(t: number, aspect = 16 / 9): Pose {
   let last = moves[0][2];
   for (const [t0, t1, a, b, ease] of moves) {
-    if (t < t0) return P[last];
-    if (t < t1) return blendPose(P[a], P[b], ease(clamp((t - t0) / (t1 - t0))));
+    if (t < t0) return poseFor(last, aspect);
+    if (t < t1) return blendPose(poseFor(a, aspect), poseFor(b, aspect), ease(clamp((t - t0) / (t1 - t0))));
     last = b;
   }
-  return P[last];
+  return poseFor(last, aspect);
 }
 
-function shotAt(t: number): Shot {
-  const p = poseAt(t);
+function shotAt(t: number, aspect = 16 / 9): Shot {
+  const p = poseAt(t, aspect);
   // A hand-held breath scaled to distance: the macro drifts a hair, the wide a little more.
   const s = p.distance / 220;
   return {

@@ -60,7 +60,8 @@ export async function openRenderPage(query: Record<string, string | number>, vie
   });
   const page = await browser.newPage({ viewport, deviceScaleFactor: 1 });
   page.on('console', (m) => {
-    if (m.type() === 'error' || m.type() === 'warning') console.log(`[page ${m.type()}] ${m.text()}`);
+    // SwiftShader reports every readPixels as a "GPU stall": expected when rendering offline.
+    if ((m.type() === 'error' || m.type() === 'warning') && !m.text().includes('GPU stall')) console.log(`[page ${m.type()}] ${m.text()}`);
   });
   page.on('pageerror', (e) => console.log(`[page error] ${e.message}`));
   const qs = new URLSearchParams(Object.entries(query).map(([k, v]) => [k, String(v)])).toString();

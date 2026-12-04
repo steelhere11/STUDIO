@@ -106,6 +106,9 @@ async function build(film: Film, score: Score, ctx: OfflineAudioContext, solo: s
       const n = Math.max(2, Math.ceil((t1 - t0) * rate));
       const values = new Float32Array(n);
       for (let i = 0; i < n; i++) values[i] = f(t0 + ((t1 - t0) * i) / (n - 1));
+      // Hold the curve's first value from time 0 too: a param left at its default (a gain of 1) until t0
+      // lets a voice that starts a hair early click.
+      param.value = values[0];
       param.setValueAtTime(values[0], t0);
       param.setValueCurveAtTime(values, t0, Math.max(1e-3, t1 - t0));
     },
