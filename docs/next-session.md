@@ -50,7 +50,7 @@ Iterate with `npm run sheet -- --film <id> --every 0.75` (preview stills with th
 3. **The family's receipt.** The owner asked to see "our receipt". The coach's receipt sheet is now the film's centre; the family's receipt (public page `/receipts/<token>` and the PDF `/api/receipts/<id>/pdf`, both in `apps/web`) needs a second set: the Next.js web app with fixtures, like `projects/hashmrk/set/`. Then a beat after «Listo», or its own film (family view).
 4. **Sound, round 3** (after the first listen): tune the clicks and the bed by ear, sidechain ducking of the bed under the ticks, per-track EQ in the mixer, a spectrum analyser in the studio.
 5. **Studio, toward Monk's:** a shot editor (drag a pose, copy back as code; `fit()` boxes drawn over the viewport), per-film panels, a frame-accurate A/B of two looks.
-6. **Determinism and CI:** a check that renders the same frame twice and compares hashes; typecheck; a short smoke capture; `npm run coverage` as a gate (fail over 5% set).
+6. **CI:** `npm run check` exists (types, the framing gate at 5% set for every film in 16:9 and 9:16, two frames rendered in two sessions must match byte for byte; all pass). Left: run it in GitHub Actions once the repo exists, and a short smoke capture (needs flag-manager in CI).
 7. **More formats and films:** 1:1 and 4:5 cards and reframes (`fit()` makes these cheap); next films (attendance QR scan with the scan sounds, family view, coach «+»); a landing-page integration of the hero loop in `apps/web` (a flag-manager task: poster for `prefers-reduced-motion`).
 8. **Other projects:** a twin path for products without a web build (HTML twin checked by pixel diff against screenshots).
 

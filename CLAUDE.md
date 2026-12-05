@@ -43,6 +43,7 @@ npm run sheet -- --film hashmrk/pago --every 0.75       # contact sheet (preview
 npm run coverage -- --film hashmrk/pago --format 9:16   # share of each frame that is screen vs set
 npm run listen -- --film hashmrk/pago                   # listening report + spectrogram/lanes picture
 npm run score -- --film hashmrk/pago --takes pull=saw --dir audio-b   # render other takes for an A/B
+npm run check                                           # types, framing gate (set ≤ 5%), determinism
 ```
 
 `STUDIO_GPU=1` asks headless Chromium for the machine's GPU (much faster on a workstation); without it, it renders in software (SwiftShader), which is what cloud sessions use.

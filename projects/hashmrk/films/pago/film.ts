@@ -143,7 +143,7 @@ const PORTRAIT: Partial<Record<string, Framing>> = {
   amountA: framed({ x: 16, y: amount.y - 120, w: 361, h: amount.h + 124 }, 6, 60, 1.5, 50, 0.06, { margin: 0.04 }),
   amountB: framed({ x: 16, y: amount.y - 100, w: 330, h: amount.h + 100 }, 7, 61, 1.5, 50, 0.06, { margin: 0.03 }),
   form: framed(grow(span(transfer, sept), 196 - transfer.x + sept.x, 110, 4, 70), 3, 63, 1, 42, 0.05, { margin: 0.03 }),
-  press: framed(grow(submit, 0, 200, 0, 4), 1, 63, 0, 42, 0.05, { margin: 0.03, maxSet: 0.05 }),
+  press: framed(grow(submit, 0, 200, 0, 4), 1, 63, 0, 42, 0.05, { margin: 0.03, maxSet: 0.03 }),
   rcptTop: framed({ x: sheet.x + 8, y: sheet.y + 20, w: sheet.w - 16, h: 250 }, -3, 64, -1, 40, 0.05, { margin: 0.03 }),
   rcptLow: framed({ x: sheet.x + 8, y: sheet.y + 20, w: sheet.w - 16, h: sheet.h - 30 }, -2, 64, -0.5, 40, 0.05, { margin: 0.03 }),
   hero: framed(grow(heroCard, 0, 60, 0, 110), -4, 63, -1.5, 42, 0.05, { margin: 0.03 }),
