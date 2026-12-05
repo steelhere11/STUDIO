@@ -1,5 +1,5 @@
 import type { Film } from '../../core/film';
-import type { ReverbSpec, Score, ScoreKit, TrackSpec } from '../../core/score';
+import type { MixOverrides, ReverbSpec, Score, ScoreKit, TrackSpec } from '../../core/score';
 
 export const SAMPLE_RATE = 48000;
 
@@ -39,13 +39,13 @@ function impulse(ctx: BaseAudioContext, spec: ReverbSpec, random: () => number):
   return buf;
 }
 
-interface Built {
-  ctx: OfflineAudioContext;
-}
+/** One render of the score graph: the mastered mix, or one track's stem (dry on channels 0–1, its reverb on 2–3). */
+type Pass = { kind: 'mix' } | { kind: 'stem'; id: string };
 
-async function build(film: Film, score: Score, ctx: OfflineAudioContext, solo: string | null, samples: Map<string, Promise<ArrayBuffer>>): Promise<Built> {
+async function build(film: Film, score: Score, ctx: OfflineAudioContext, pass: Pass, samples: Map<string, Promise<ArrayBuffer>>, mix: MixOverrides = {}): Promise<void> {
   const random = seeded(0x5eed);
   const master = ctx.createGain();
+  const stem = pass.kind === 'stem' ? pass.id : null;
 
   // Master chain: rumble filter → glue compressor → safety limiter. Loudness is set after, in ffmpeg (two-pass).
   const hp = ctx.createBiquadFilter();
@@ -64,23 +64,41 @@ async function build(film: Film, score: Score, ctx: OfflineAudioContext, solo: s
   limiter.knee.value = 0;
   limiter.attack.value = 0.001;
   limiter.release.value = 0.06;
-  if (solo) {
-    // Stems are pre-master so they sum back to the mix bus.
-    master.connect(ctx.destination);
-  } else {
-    master.connect(hp).connect(glue).connect(limiter).connect(ctx.destination);
-  }
 
   const reverbIn = ctx.createGain();
   const conv = ctx.createConvolver();
   conv.normalize = true;
   conv.buffer = impulse(ctx, score.reverb, seeded(0x2e7e7b));
   const reverbOut = ctx.createGain();
-  reverbOut.gain.value = solo && solo !== 'reverb' ? 0 : dbToGain(score.reverb.gain);
-  reverbIn.connect(conv).connect(reverbOut).connect(master);
+  reverbOut.gain.value = dbToGain(mix.reverb ?? score.reverb.gain);
+  reverbIn.connect(conv).connect(reverbOut);
+
+  if (stem) {
+    // A stem pass: pre-master, the track dry on 0–1 and its own reverb return on 2–3, so stems + returns sum to
+    // the mix bus and a mixer can ride a track and its tail together.
+    ctx.destination.channelCount = 4;
+    ctx.destination.channelCountMode = 'explicit';
+    ctx.destination.channelInterpretation = 'discrete';
+    const merge = ctx.createChannelMerger(4);
+    const dry = ctx.createChannelSplitter(2);
+    const wet = ctx.createChannelSplitter(2);
+    master.connect(dry);
+    reverbOut.connect(wet);
+    dry.connect(merge, 0, 0);
+    dry.connect(merge, 1, 1);
+    wet.connect(merge, 0, 2);
+    wet.connect(merge, 1, 3);
+    merge.connect(ctx.destination);
+  } else {
+    reverbOut.connect(master);
+    master.connect(hp).connect(glue).connect(limiter).connect(ctx.destination);
+  }
 
   const inputs = new Map<string, AudioNode>();
-  for (const tr of score.tracks) inputs.set(tr.id, trackStrip(ctx, tr, master, reverbIn, solo));
+  for (const tr of score.tracks) {
+    // In a stem pass the other tracks' voices go to a node that reaches nothing (the graph never pulls them).
+    inputs.set(tr.id, stem && stem !== tr.id ? ctx.createGain() : trackStrip(ctx, tr, master, reverbIn, mix));
+  }
 
   const kit: ScoreKit = {
     ctx,
@@ -89,6 +107,10 @@ async function build(film: Film, score: Score, ctx: OfflineAudioContext, solo: s
       const n = inputs.get(id);
       if (!n) throw new Error(`Score has no track "${id}"`);
       return n;
+    },
+    take(id) {
+      const tr = score.tracks.find((x) => x.id === id);
+      return mix.takes?.[id] ?? tr?.takes?.[0] ?? 'main';
     },
     async sample(path) {
       let p = samples.get(path);
@@ -114,23 +136,20 @@ async function build(film: Film, score: Score, ctx: OfflineAudioContext, solo: s
     },
   };
   await score.build(kit);
-  return { ctx };
 }
 
-function trackStrip(ctx: BaseAudioContext, tr: TrackSpec, master: AudioNode, reverbIn: AudioNode, solo: string | null): AudioNode {
+function trackStrip(ctx: BaseAudioContext, tr: TrackSpec, master: AudioNode, reverbIn: AudioNode, mix: MixOverrides): AudioNode {
+  const o = mix.tracks?.[tr.id] ?? {};
   const input = ctx.createGain();
   const pan = ctx.createStereoPanner();
   pan.pan.value = tr.pan ?? 0;
   const fader = ctx.createGain();
-  fader.gain.value = tr.mute ? 0 : dbToGain(tr.gain);
-  // Dry to the mix bus: everything in the mix; only this track in its own stem; nothing in the reverb stem.
-  const dry = ctx.createGain();
-  dry.gain.value = solo === null || solo === tr.id ? 1 : 0;
-  input.connect(pan).connect(fader).connect(dry).connect(master);
+  fader.gain.value = o.mute ?? tr.mute ? 0 : dbToGain(o.gain ?? tr.gain);
+  input.connect(pan).connect(fader).connect(master);
   if (tr.send) {
-    // Post-fader send: heard in the mix and in the reverb stem (stems are dry, so stems + reverb = mix).
+    // Post-fader send.
     const send = ctx.createGain();
-    send.gain.value = solo === null || solo === 'reverb' ? tr.send : 0;
+    send.gain.value = tr.send;
     fader.connect(send).connect(reverbIn);
   }
   return input;
@@ -163,27 +182,62 @@ export function encodeWav(buf: AudioBuffer): Uint8Array {
   return new Uint8Array(out);
 }
 
-/** Render the mix (and optionally one stem per track plus the reverb return) to AudioBuffers. */
-export async function renderScoreBuffers(film: Film, opts: { sampleRate?: number; stems?: boolean; only?: string[] } = {}): Promise<Record<string, AudioBuffer>> {
+/**
+ * Render the mix and, with `stems`, per track its dry stem (`stem-<id>`) and its own reverb return
+ * (`wet-<id>`), plus the summed return (`stem-reverb`). Stems are pre-master: Σ stem + Σ wet = the mix bus.
+ * `only` limits the work to the names listed; `mix` renders with a mixer's faders, mutes and takes.
+ */
+export async function renderScoreBuffers(
+  film: Film,
+  opts: { sampleRate?: number; stems?: boolean; only?: string[]; mix?: MixOverrides } = {},
+): Promise<Record<string, AudioBuffer>> {
   const score = film.score;
   if (!score) throw new Error(`Film ${film.id} has no score`);
   const sr = opts.sampleRate ?? SAMPLE_RATE;
   const length = Math.ceil(film.duration * sr);
   const samples = new Map<string, Promise<ArrayBuffer>>();
   const out: Record<string, AudioBuffer> = {};
-  const passes: (string | null)[] = [null];
-  if (opts.stems) passes.push(...score.tracks.map((t) => t.id), 'reverb');
-  for (const solo of passes) {
-    const name = solo ? `stem-${solo}` : 'mix';
-    if (opts.only && !opts.only.includes(name)) continue;
+  const want = (name: string) => !opts.only || opts.only.includes(name);
+  if (want('mix')) {
     const ctx = new OfflineAudioContext(2, length, sr);
-    await build(film, score, ctx, solo, samples);
-    out[name] = await ctx.startRendering();
+    await build(film, score, ctx, { kind: 'mix' }, samples, opts.mix);
+    out.mix = await ctx.startRendering();
   }
+  if (!opts.stems && !opts.only?.some((n) => n !== 'mix')) return out;
+  const needReverb = want('stem-reverb') && (opts.stems || opts.only?.includes('stem-reverb'));
+  let reverb: AudioBuffer | null = null;
+  for (const tr of score.tracks) {
+    if (!(needReverb || want(`stem-${tr.id}`) || want(`wet-${tr.id}`))) continue;
+    const ctx = new OfflineAudioContext(4, length, sr);
+    await build(film, score, ctx, { kind: 'stem', id: tr.id }, samples, opts.mix);
+    const four = await ctx.startRendering();
+    const dry = new AudioBuffer({ numberOfChannels: 2, length, sampleRate: sr });
+    const wet = new AudioBuffer({ numberOfChannels: 2, length, sampleRate: sr });
+    for (let c = 0; c < 2; c++) {
+      dry.copyToChannel(four.getChannelData(c), c);
+      wet.copyToChannel(four.getChannelData(c + 2), c);
+    }
+    out[`stem-${tr.id}`] = dry;
+    out[`wet-${tr.id}`] = wet;
+    if (needReverb) {
+      reverb ??= new AudioBuffer({ numberOfChannels: 2, length, sampleRate: sr });
+      for (let c = 0; c < 2; c++) {
+        const acc = reverb.getChannelData(c);
+        const w = wet.getChannelData(c);
+        for (let i = 0; i < length; i++) acc[i] += w[i];
+      }
+    }
+  }
+  if (reverb) out['stem-reverb'] = reverb;
   return out;
 }
 
-export async function renderScore(film: Film, opts: { sampleRate?: number; stems?: boolean } = {}): Promise<Record<string, Uint8Array>> {
+/** WAV files of the mix and stems (per-track reverb returns stay in memory; files carry the summed return). */
+export async function renderScore(film: Film, opts: { sampleRate?: number; stems?: boolean; mix?: MixOverrides } = {}): Promise<Record<string, Uint8Array>> {
   const bufs = await renderScoreBuffers(film, opts);
-  return Object.fromEntries(Object.entries(bufs).map(([k, b]) => [k, encodeWav(b)]));
+  return Object.fromEntries(
+    Object.entries(bufs)
+      .filter(([k]) => !k.startsWith('wet-'))
+      .map(([k, b]) => [k, encodeWav(b)]),
+  );
 }

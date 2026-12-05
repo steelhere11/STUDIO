@@ -36,7 +36,7 @@ async function main() {
       await player.renderAt(timeOfFrame(film, i));
       return toBase64(player.readPixels());
     },
-    async score(opts: { sampleRate?: number; stems?: boolean } = {}) {
+    async score(opts: { sampleRate?: number; stems?: boolean; mix?: import('../core/score').MixOverrides } = {}) {
       const out = await renderScore(film, opts);
       return Object.fromEntries(Object.entries(out).map(([k, v]) => [k, toBase64(v)]));
     },

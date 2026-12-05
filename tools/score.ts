@@ -3,7 +3,7 @@
  * (stems are pre-master and sum to the mix bus), then the master normalised
  * to the score's loudness target and true-peak ceiling (two-pass loudnorm).
  *
- *   npm run score -- --film hashmrk/pago [--no-stems]
+ *   npm run score -- --film hashmrk/pago [--no-stems] [--takes ticks=noise,pull=saw --dir audio-b]
  *
  * Writes out/<film>/audio/{mix.wav, master.wav, stem-*.wav} and prints the
  * EBU R128 numbers of the master.
@@ -57,13 +57,17 @@ export async function bands(file: string): Promise<Record<string, number>> {
   return out;
 }
 
-export async function renderScoreFiles(film: string, opts: { stems?: boolean } = {}) {
+/** `ticks=noise,pull=saw` → { ticks: 'noise', pull: 'saw' } */
+export const parseTakes = (s?: string) => Object.fromEntries((s ?? '').split(',').filter(Boolean).map((kv) => kv.split('=') as [string, string]));
+
+export async function renderScoreFiles(film: string, opts: { stems?: boolean; takes?: Record<string, string>; dir?: string } = {}) {
   const session = await openRenderPage({ film, w: 64, h: 36, quality: 'draft' }, { width: 64, height: 36 });
   try {
-    const dir = join('out', film, 'audio');
+    const dir = join('out', film, opts.dir ?? 'audio');
     mkdirSync(dir, { recursive: true });
     const t0 = Date.now();
-    const files = (await session.page.evaluate(`window.__render.score({ stems: ${opts.stems !== false} })`)) as Record<string, string>;
+    const mix = JSON.stringify({ takes: opts.takes ?? {} });
+    const files = (await session.page.evaluate(`window.__render.score({ stems: ${opts.stems !== false}, mix: ${mix} })`)) as Record<string, string>;
     for (const [name, b64] of Object.entries(files)) writeFileSync(join(dir, `${name}.wav`), Buffer.from(b64, 'base64'));
     const spec = (await session.page.evaluate(`import('/engine/films.ts').then(m => m.loadFilm(${JSON.stringify(film)})).then(f => f.score.master)`)) as {
       loudness: number;
@@ -88,7 +92,8 @@ if (process.argv[1]?.endsWith('score.ts')) {
     console.error('usage: npm run score -- --film <project/film> [--no-stems]');
     process.exit(1);
   }
-  renderScoreFiles(a.film, { stems: a['no-stems'] !== 'true' }).catch((err) => {
+  // --takes ticks=noise,pull=saw renders other takes (A/B) into --dir (default audio).
+  renderScoreFiles(a.film, { stems: a['no-stems'] !== 'true', takes: parseTakes(a.takes), dir: a.dir }).catch((err) => {
     console.error(err);
     process.exit(1);
   });

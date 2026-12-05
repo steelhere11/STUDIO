@@ -51,7 +51,9 @@ export interface RenderSession {
  * default works everywhere, in software if there is no GPU.
  */
 export async function openRenderPage(query: Record<string, string | number>, viewport: { width: number; height: number }): Promise<RenderSession> {
-  const vite = await createServer({ configFile: 'vite.config.ts', logLevel: 'error', server: { port: 0, strictPort: false } });
+  // No HMR and no file watching: an edit made while a long render runs must not reload the page under it (a reload
+  // dropped window.__render mid-film), and every frame of a render must come from the code it started with.
+  const vite = await createServer({ configFile: 'vite.config.ts', logLevel: 'error', server: { port: 0, strictPort: false, hmr: false, watch: null } });
   await vite.listen();
   const base = (vite.resolvedUrls?.local[0] ?? 'http://localhost:5190/').replace(/\/$/, '');
   const gpu = process.env.STUDIO_GPU === '1';

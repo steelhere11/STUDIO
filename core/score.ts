@@ -19,6 +19,22 @@ export interface TrackSpec {
   mute?: boolean;
   /** One line on what the track is (shown in the mixer). */
   note?: string;
+  /**
+   * Alternate takes of the track, by name; the first is the one the film
+   * uses. The build function asks `kit.take(id)` which to play, so the
+   * studio can audition the others (A/B) without touching the film.
+   */
+  takes?: string[];
+}
+
+/** A mix change over a score's own settings: the studio mixer's state, or a render's. */
+export interface MixOverrides {
+  /** Per track: fader (dB) and mute. */
+  tracks?: Record<string, { gain?: number; mute?: boolean }>;
+  /** Reverb return, dB. */
+  reverb?: number;
+  /** Per track: which take plays. */
+  takes?: Record<string, string>;
 }
 
 export interface ReverbSpec {
@@ -51,6 +67,8 @@ export interface ScoreKit {
   sample(path: string): Promise<AudioBuffer>;
   /** Seeded random in [0, 1): same score, same noise, every render. */
   random(): number;
+  /** Which take of a track plays (the track's first take unless a render or the studio asks for another). */
+  take(id: string): string;
   /** Write a curve f(t) into an AudioParam over [t0, t1]. */
   automate(param: AudioParam, f: (t: number) => number, t0: number, t1: number, rate?: number): void;
 }

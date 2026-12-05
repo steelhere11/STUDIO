@@ -14,7 +14,8 @@
     "card": "tsx tools/card.ts",
     "sheet": "tsx tools/sheet.ts",
     "hashmrk:web": "tsx projects/hashmrk/set/build-web.ts",
-    "coverage": "tsx tools/coverage.ts"
+    "coverage": "tsx tools/coverage.ts",
+    "listen": "tsx tools/listen.ts"
   },
   "dependencies": {
     "three": "^0.187.0"
