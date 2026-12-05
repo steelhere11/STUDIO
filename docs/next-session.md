@@ -21,7 +21,7 @@ The owner had seen only the opening of «Registrar un pago». Their notes: keep 
 - **Studio mixer** (Mixer tab): mute, solo, fader, take per track, reverb; live on stems; offline re-render; A/B with the film's mix; copy as JSON; download WAV.
 - Render sessions no longer reload on edits (an edit killed a render mid-film).
 
-Deliverables rendered in round 2 (not in git; `out/` is generated): pago 16:9 master + social, pago 9:16 social, hero 16:9 loop (MP4, WebM, poster). Every changed frame was looked at (sheets every 0.75 s, full-res finals); the score was checked by measurement and by its picture. Nobody has listened to it yet.
+Deliverables rendered in round 2 (not in git; `out/` is generated): pago 16:9 master (93 MB, −16.2 LUFS) + social (−14.3 LUFS), pago 9:16 social, review copies of both (~6 MB), hero 16:9 loop (MP4 845 KB, WebM 261 KB, poster; the seam's frame step equals the loop's inner steps). Every changed frame was looked at (sheets every 0.75 s, full-res finals); the score was checked by measurement and by its picture. Nobody has listened to it yet.
 
 ## To rebuild everything in a fresh cloud session
 
@@ -39,6 +39,8 @@ npm run render -- --film hashmrk/hero                  # ~14 min
 npm run encode -- --film hashmrk/pago && npm run encode -- --film hashmrk/pago --preset social
 npm run encode -- --film hashmrk/pago --format 9:16 --preset social
 npm run encode -- --film hashmrk/hero --preset hero --from 0 --to 8
+npm run encode -- --film hashmrk/pago --preset review   # light copies to send for notes (also --format 9:16)
+npm run check                                          # types, framing gate, determinism
 ```
 
 Iterate with `npm run sheet -- --film <id> --every 0.75` (preview stills with their screen share, ~20 s) and `npm run coverage` before any final render. Render sessions no longer hot-reload, but a resumed render (`--from N`) picks up whatever the code is then: don't change a film's picture code while its frames render.
