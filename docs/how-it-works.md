@@ -41,7 +41,17 @@ pixels the mask fades to the mipmapped image (no shimmer on a pull back). The
 glass adds the key light's reflection and a fresnel sheen.
 
 Every material writes **linear light in rgb and view depth in alpha** to a
-half-float target.
+half-float target. `look.set` (0–1) scales everything that is not the display
+(surface and body): low values sink the set to black.
+
+**Framing by content** (`engine/framing.ts`, pure three.js math, no WebGL):
+`coverage(spec, shot, aspect)` casts a ray per lattice cell and classifies it
+as display, bezel, side or surface; `fit(spec, box, angles)` returns the
+target and distance that fill the frame with a box on the screen, within a
+budget for the set (`maxSet`), cropping the box around its centre when the
+budget stops the camera short. Films call `fit` once per pose and aspect;
+`npm run coverage` prints the shares per frame, and the contact sheet labels
+each still with its screen share.
 
 ## 3. The film passes (`engine/post.ts`)
 
@@ -65,9 +75,31 @@ reverb send) and a `build(kit)` that schedules voices — `tick`, `pad`,
 the film's own cues and curves (e.g. the Pull track's cutoff follows the
 camera's speed). Reverb is a generated stereo impulse (damped noise tail).
 Master: 22 Hz high-pass, glue compressor, safety limiter. `tools/score.ts`
-renders the mix and every stem (stems are pre-master; stems + reverb = mix
-bus), then masters to the score's target with one static gain and a
-true-peak limiter only if needed, and prints EBU R128 numbers.
+renders the mix and every stem, then masters to the score's target with one
+static gain and a true-peak limiter only if needed, and prints EBU R128
+numbers.
+
+Stems: one offline pass per track, 4 channels: the track dry on 0–1 and its
+own reverb return on 2–3 (the other tracks' voices go to a node that reaches
+nothing, so the graph never renders them). Σ dry + Σ returns = the mix bus.
+Files carry `stem-<id>` and the summed `stem-reverb`; the studio keeps the
+per-track returns (`wet-<id>`) for its mixer.
+
+Takes: a track may list `takes` (first = the film's). The build function asks
+`kit.take(id)`; a render can ask for others (`MixOverrides.takes`, `npm run
+score -- --takes pull=saw --dir audio-b`, the studio's take menus).
+
+Voices (`engine/audio/voices.ts`): `click` (2 ms band-passed edge, three
+inharmonic modes, a low knock, seeded variation, panned), `warmPad` (a soft
+periodic wave, voices spread across the field and drifting), `bell` (FM),
+`whoosh` (stereo noise through a sweeping band-pass, travelling pan),
+`shimmer`, `room`, `thump`, `riser`, and `play(sample, { peak })`, which sets a
+sample's level whatever the file's own.
+
+`npm run listen` is the listening report: loudness and true peak, bands, the
+loss through a phone speaker's band, stereo width and correlation, spectral
+centroid, each stem's level, which stems lead at each cue and marker, and a
+picture (spectrogram over the stems' lanes, with cues and markers).
 
 ## 5. The studio
 
@@ -77,6 +109,15 @@ markers, cue dots, the dolly curve, the score and every stem as lanes, the
 camera and look values at the playhead (ƒ = driven by a function of t), look
 sliders that override `lookAt` live (copy them back into the film as JSON),
 and per-stem levels at the playhead. State lives in the URL hash.
+
+The **Mixer** tab: per track mute, solo, fader and take, plus the reverb
+return. Faders, mutes and solos are live: the studio plays every dry stem and
+return through gains and a live copy of the master chain. A take re-renders
+that track's stem offline; the whole mix re-renders offline a moment after
+any change (the Score lane, the meters and "Download WAV" are that mix). A/B
+flips between the film's own mix and the mixer's; "Copy mix as JSON" gives
+the faders, reverb and takes to paste back into the film. The mixer's state is
+kept per film in the browser (localStorage).
 
 ## 6. Render and deliver
 

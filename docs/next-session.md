@@ -1,6 +1,6 @@
 # Next session — state and priorities
 
-Written at the hand-off on 2026-12-04. Read `CLAUDE.md`, then this, then
+Written at the end of round 2 (2026-12-05). Read `CLAUDE.md`, then this, then
 `docs/lessons.md` (the owner's rulings and what we measured), then
 `docs/how-it-works.md` and `docs/reference-rex.md`.
 
@@ -11,17 +11,17 @@ Written at the hand-off on 2026-12-04. Read `CLAUDE.md`, then this, then
 - First client: **HASHMRK** (repo `steelhere11/flag-manager`, Expo app in `apps/native`, web app in `apps/web`, Spanish es-MX UI, night look). Do not change flag-manager for film work; the set runs its web export.
 - The owner's machine is an **HP ZBook 15 G5 (Windows)**, not a Mac. The studio must run there (Chrome); `STUDIO_GPU=1` renders on its GPU.
 
-## State
+## Round 2 (2026-12-04/05)
 
-Built and working (all in this repo):
-- Engine: stage (phone on a surface, subpixel screen shader, glass, body), passes (golden-angle DOF, bloom chain, shoulder, vignette, grain, aberration), per-aspect framing (one film back short side), overlay cards.
-- Score engine: offline Web Audio, tracks with sends, generated reverb, master chain, stems; `npm run score` masters to target and prints LUFS, true peak and band energy.
-- Studio app (`npm run studio`): live preview, transport, SMPTE clock, markers, cue dots, dolly curve, score and stem lanes, inspector (ƒ values), look sliders that override `lookAt`, per-stem levels.
-- Tools: `capture`, `score`, `card`, `render`, `encode` (master / social / hero), `sheet` (contact sheet), `film` (all), `hashmrk:web` (builds the app's web export for the set).
-- HASHMRK set (`projects/hashmrk/set/`): the real app, signed in as the made-up team «Halcones Flag», every backend call answered by `fixtures.ts`, all else blocked; byte-identical across runs. `walk.ts` checks the flow; `script.md` has selectors and timings.
-- Films: `hashmrk/pago` («Registrar un pago», 16 s) and `hashmrk/hero` (8 s seamless muted loop on Finanzas).
+The owner had seen only the opening of «Registrar un pago». Their notes: keep the subpixels in macro (they love them); show much less of the 3D set (the surface and the phone's edge); show the receipt and other parts of the product. No notes yet on sound, the end card, length or the night look. Done:
 
-Rendered in the hand-off session (not in git: `out/` is generated): pago 16:9 master + social, pago 9:16 social, hero 16:9 loop (MP4 + WebM + poster). All frames were looked at; the score was checked only by measurement (nobody has listened to it yet).
+- **The screen is the picture.** `engine/framing.ts` (coverage + fit-by-content), `npm run coverage`, screen share on the contact sheet, `look.set` sinks the set to black. Pago went from 71% mean screen (80% set at its pull back) to 98% (16:9) / 97% (9:16), no frame over 5% set. The hero loop was reframed the same way (the hero card, 99% screen).
+- **New cut of pago (18.5 s):** the opening macro as before; «+»; a camera cut with the app's cut to the player step; amount; form; the camera drops to «Registrar pago» and rides the receipt up; the receipt read in two framings (16:9) or whole (9:16); «Listo» (new cue) drops the sheet over her new R-0113 row; the hero (Pendiente $3,425, Atrasados 0); a macro on «✓ Nadie atrasado», the answer to the opening's red «Atrasado». Black, card.
+- **Sound:** designed voices (click, warmPad, bell, whoosh, shimmer), takes per track (round 1's voices kept as takes), per-track reverb returns, `play({ peak })` (round 1's app accent was ~22 dB too quiet), `npm run listen`. Phone-band loss 5.3 → 1.6 LU, width side −17.6 → −10 dB, every event leads its moment.
+- **Studio mixer** (Mixer tab): mute, solo, fader, take per track, reverb; live on stems; offline re-render; A/B with the film's mix; copy as JSON; download WAV.
+- Render sessions no longer reload on edits (an edit killed a render mid-film).
+
+Deliverables rendered in round 2 (not in git; `out/` is generated): pago 16:9 master + social, pago 9:16 social, hero 16:9 loop (MP4, WebM, poster). Every changed frame was looked at (sheets every 0.75 s, full-res finals); the score was checked by measurement and by its picture. Nobody has listened to it yet.
 
 ## To rebuild everything in a fresh cloud session
 
@@ -29,28 +29,34 @@ Rendered in the hand-off session (not in git: `out/` is generated): pago 16:9 ma
 cd /home/user/flag-manager && npm ci                 # ~1 min
 cd /home/user/Studio && npm install
 npm run hashmrk:web                                    # ~1.5 min (flag-manager must be a sibling, or set FLAG_MANAGER_DIR)
-npm run capture -- --film hashmrk/pago                 # ~2.3 min
-npm run film -- --film hashmrk/pago --social           # ~35 min in software (score, card, 16:9 frames, encodes)
+npm run capture -- --film hashmrk/pago                 # ~2.5 min (444 frames, ~83 unique)
+npm run score -- --film hashmrk/pago && npm run listen -- --film hashmrk/pago
+npm run card -- --html projects/hashmrk/cards/end.html --out out/hashmrk/pago/cards/end-16x9.png
 npm run card -- --html projects/hashmrk/cards/end.html --out out/hashmrk/pago/cards/end-9x16.png --format 9:16
-npm run render -- --film hashmrk/pago --format 9:16 && npm run encode -- --film hashmrk/pago --format 9:16 --preset social
-npm run render -- --film hashmrk/hero && npm run encode -- --film hashmrk/hero --preset hero --from 0 --to 8
+npm run render -- --film hashmrk/pago                  # ~33 min in software (444 frames × 4.4 s)
+npm run render -- --film hashmrk/pago --format 9:16    # ~33 min
+npm run render -- --film hashmrk/hero                  # ~14 min
+npm run encode -- --film hashmrk/pago && npm run encode -- --film hashmrk/pago --preset social
+npm run encode -- --film hashmrk/pago --format 9:16 --preset social
+npm run encode -- --film hashmrk/hero --preset hero --from 0 --to 8
 ```
 
-Iterate with `npm run sheet -- --film <id>` (preview stills per marker, ~10 s) before any final render. Final 1080p with 256 DOF taps is ~4.5 s/frame in software.
+Iterate with `npm run sheet -- --film <id> --every 0.75` (preview stills with their screen share, ~20 s) and `npm run coverage` before any final render. Render sessions no longer hot-reload, but a resumed render (`--from N`) picks up whatever the code is then: don't change a film's picture code while its frames render.
 
 ## Open items, in priority order
 
-1. **Repo on GitHub.** The API refused to create `steelhere11/Studio` (403 for the integration). The owner creates it (private, empty) and gives the Claude GitHub App access; then `add_repo` (push) and push `main`.
-2. **Owner review of the first film.** Get their notes on picture, pacing and sound, and the pending rulings: slogan «Cobra sin perseguir a nadie.», «klubu.app» on the card, 16 s length, night look. Record every ruling in `docs/lessons.md`.
-3. **Sound quality.** The score was designed by measurement only. Likely improvements: a more musical bed than raw saws (filtered wavetable or FM pad), a proper keypad-tick design, stereo width, a sound under the «+» bloom, and an audition flow (alternate takes per track, A/B in the studio).
-4. **Studio, toward Monk's:** a mixer panel (mute/solo/fader per track, live, re-rendering the offline score), a shot editor (drag a pose, copy back as code), per-film panels, a frame-accurate A/B of two looks.
-5. **Determinism and CI:** a check that renders the same frame twice and compares hashes; typecheck; a short smoke capture.
-6. **More formats and films:** 1:1 and 4:5 cards and reframes; next films (attendance QR scan with the scan sounds, family view, coach «+»); a landing-page integration of the hero loop in `apps/web` (a flag-manager task: poster for `prefers-reduced-motion`).
-7. **Other projects:** a twin path for products without a web build (HTML twin checked by pixel diff against screenshots).
+1. **Repo on GitHub.** `steelhere11/Studio` still does not exist (checked 2026-12-05). The owner creates it (private, empty) and gives the Claude GitHub App access; then `add_repo` (push) and push `main`.
+2. **Owner review of round 2.** Get notes on the new cut (framing, the receipt, the ending), the sound (a first listen: the studio's Mixer A/Bs round 1's takes against round 2's), and the pending rulings: slogan «Cobra sin perseguir a nadie.», «klubu.app», 18.5 s, night look. Record every ruling in `docs/lessons.md`.
+3. **The family's receipt.** The owner asked to see "our receipt". The coach's receipt sheet is now the film's centre; the family's receipt (public page `/receipts/<token>` and the PDF `/api/receipts/<id>/pdf`, both in `apps/web`) needs a second set: the Next.js web app with fixtures, like `projects/hashmrk/set/`. Then a beat after «Listo», or its own film (family view).
+4. **Sound, round 3** (after the first listen): tune the clicks and the bed by ear, sidechain ducking of the bed under the ticks, per-track EQ in the mixer, a spectrum analyser in the studio.
+5. **Studio, toward Monk's:** a shot editor (drag a pose, copy back as code; `fit()` boxes drawn over the viewport), per-film panels, a frame-accurate A/B of two looks.
+6. **Determinism and CI:** a check that renders the same frame twice and compares hashes; typecheck; a short smoke capture; `npm run coverage` as a gate (fail over 5% set).
+7. **More formats and films:** 1:1 and 4:5 cards and reframes (`fit()` makes these cheap); next films (attendance QR scan with the scan sounds, family view, coach «+»); a landing-page integration of the hero loop in `apps/web` (a flag-manager task: poster for `prefers-reduced-motion`).
+8. **Other projects:** a twin path for products without a web build (HTML twin checked by pixel diff against screenshots).
 
 ## How to work
 
 - The owner sees only your final message (focus mode): put what you did, what you found, what you decided and what's next there.
-- Look at every output: render stills and read them; read the score's numbers and stems. Never claim a look or a sound works without checking it.
+- Look at every output: render stills and read them; read the score's numbers, its listening report and picture, and the stems. Never claim a look or a sound works without checking it.
 - Long renders: run them in the background and keep working; use a subagent for independent work (the set's fixtures were built that way).
 - Commit to this repo as you go; push once the remote exists.

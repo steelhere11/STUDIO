@@ -35,7 +35,17 @@ npm run studio
 
 Opens the studio at http://localhost:5190: pick a film, scrub, play with the
 score, tune the look with the sliders (they override the film's `lookAt` live;
-"Copy overrides as JSON" to paste them back into the film).
+"Copy overrides as JSON" to paste them back into the film). The Mixer tab has
+mute, solo, a fader and the takes of every track, live while it plays, and an
+A/B against the film's own mix.
+
+Checks that don't need eyes or ears on every frame:
+
+```bash
+npm run sheet -- --film hashmrk/pago --every 0.75   # contact sheet, each still with its screen share
+npm run coverage -- --film hashmrk/pago             # how much of each frame is screen vs the set
+npm run listen -- --film hashmrk/pago               # loudness, phone band, width, stems, a spectrogram
+```
 
 ```bash
 npm run film -- --film hashmrk/pago --social --hero 5:11

@@ -18,8 +18,11 @@ something we measured or learned the hard way.
 ## Waiting for a ruling (drafts in the films)
 
 - End card slogan «Cobra sin perseguir a nadie.» and the URL «klubu.app» (`projects/hashmrk/cards/end.html`).
-- Film length (pago: 16 s) and pacing; night look vs day look; 24 fps.
+- Film length: pago is now **18.5 s** (was 16 s) to show the receipt and the after-state; pacing; night look vs day look; 24 fps.
+- Round 2's cut of pago: the camera never leaves the screen; the receipt read in two framings (16:9) or whole (9:16); «Listo» then the after-state (her R-0113 row, Pendiente $3,425, Atrasados 0); the ending macro on «✓ Nadie atrasado» answering the opening's red «Atrasado».
+- Round 2's sound (designed clicks, warm wide bed, D major bells on the answer, whooshes, the app's accents audible). Still checked only by measurement: nobody has listened.
 - Whether to show the button's busy spinner before the receipt (the set answers instantly; hold the route to film it).
+- Whether to film the receipt the family gets (the public page `/receipts/<token>` or the PDF from `/api/receipts/<id>/pdf`, both in `apps/web`): needs a second set (the web app with fixtures).
 
 ## Lessons
 
@@ -29,6 +32,14 @@ something we measured or learned the hard way.
 - HASHMRK refuses to tick a charge before an amount: type first, then tick. While the amount field is focused it shows the raw «850»; it formats to «$850.00» on blur (the tick blurs it).
 - The «Pago registrado» receipt only appears when the flow starts from Finanzas (a cold link to the form returns to Inicio).
 - `layout.json` keeps `name` (where an element was first seen) and `name.rest` (where it was last seen: a rising sheet at rest). Text probes by regex can match later screens (`/^Atrasado/` also matches «Atrasados»): aim at `name`, not `name.rest`, for anything that changes.
+
+### Framing: the screen is the picture (round 2)
+- Measure it: `npm run coverage` (and the sheet's `screen NN` label) gives the share of each frame that is display, bezel, side and surface. Round 1's pago: mean 71% screen, 10.5 s of frames with more than 5% set, 80% set at the pull back. Round 2: 98% (16:9) / 97% (9:16), no frame over 5%.
+- In 16:9 a frame that sees only screen is at most ~350 of the screen's 393 pt wide (~410 pt away on 42 mm). UI rows run edge to edge (16 pt gutters), so a full-width row cannot fit with margin inside the screen: give the set a budget (`fit(..., { maxSet: 0.04 })`) and sink it to black with `look.set` (0.15). On the night UI the screen's edge then vanishes: what shows past it is black, like the UI's own background.
+- Frame by content, not by numbers: `fit()` takes a box on the screen and the angles and returns target + distance (`engine/framing.ts`). When the budget stops the camera short, the crop is chosen by how much of the box's AREA stays in frame; scoring only its edges made it slide to the screen's middle and lose the subject (the hero card).
+- Portrait (9:16): a frame holding the screen's width is ~700 pt tall, so forms and the whole receipt fit. Stand nearly square to the screen (azimuth and roll ≈ 0, elevation 63–65°): the diagonal that reads well in 16:9 costs a narrow frame both ends of every row.
+- Cut the camera where the app cuts (the player step): with no motion blur in the engine, a whip across a cut strobes. A move of no length in `moves` is a cut.
+- A camera that rides the UI reads as motivated: drop to «Registrar pago», then rise with the receipt as it rises; hold where «Listo» will uncover her new row.
 
 ### Camera (16:9, 393 × 852 pt screen)
 - Macro on 12–15 pt text: distance 54–60 pt, 50 mm, blur 0.07 — the subpixels read clearly.
@@ -41,10 +52,21 @@ something we measured or learned the hard way.
 - Bezel specular must be tight (power ~140, ×0.08) or the phone gets a white outline in wides.
 
 ### Score
+- Product sounds can ship quiet: HASHMRK's accents peak at −28 dBFS, so round 1's D5 «pago registrado» played ~22 dB under everything (its stem peaked at −36 dBFS). Set a sample's level with `play(..., { peak: -6 })`, and read the stems' peaks in `npm run listen`.
+- Judge translation by the phone band: `npm run listen` measures loudness through HP 280 Hz + LP 12 kHz. Round 1 lost 5.3 LU there (a 37 Hz bed and a dull 760 Hz centroid); round 2 loses 1.6 LU (bed voiced D2–A3 and brighter, swell an octave up, a quiet shimmer), centroid ~2.3 kHz.
+- Width: round 1 was near mono (side 17.6 dB under mid, L/R correlation 0.72). Pads with voices spread across the field (warmPad width 0.5–0.6) give side −10 dB, correlation 0.5; wider (0.85) went to 0.33, too wide to trust in mono.
+- Every event should lead its own moment: the listen report's `moments` table lists the loudest stems in the 120 ms after each cue and marker. Round 2 needed ticks +3 dB, the bell +6 dB, the «Listo» accent +3 dB before they led over the bed.
+- Keep the old voices as takes (`takes: ['warm', 'saw']`): `npm run score -- --takes pull=saw,... --dir audio-r1` renders round 1's voices on today's cut for an A/B by numbers; the studio's mixer A/Bs by ear.
 - Check the band report from `npm run score`: a bed of 37 Hz saws dominates the loudness yet vanishes on phone speakers. Keep the sub at ≤ 0.3 and open the bed's filter to ~150 Hz so its harmonics carry.
 - Master with one static gain plus a true-peak limiter only if needed (not dynamic loudnorm): the mix keeps its shape and lands on target (−16.0 LUFS, −1.5 dBTP measured).
+
+### Tools
+- A long render must not share a dev server that reloads: an edit to film.ts while frames rendered reloaded the page and the render died at frame 75 (`window.__render` undefined). Render sessions now start Vite with `hmr: false, watch: null`; resume a failed render with `--from N`.
+- The set repeats: round 2's recapture gave frames 0–232 byte-identical to round 1's (only frames after the new «Listo» cue differ).
+- ffmpeg drawtext: a `%` in label text must be avoided (or written as `%%{...}` expansion); `\%` fails and the label silently disappears.
 
 ### Speed (4 vCPU cloud container, software WebGL)
 - UI capture: ~0.35 s per frame at DPR 3 (16 s film ≈ 2¼ min).
 - Preview frames 960×540, 96 taps: ~0.6 s. Final 1920×1080, 256 taps: ~4.7 s (16 s film ≈ 30 min).
-- Score with 7 stems: ~15 s.
+- Score with 7 stems: ~15 s; round 2 (8 tracks, a 4-channel pass per track for dry + its own return): ~19 s. The studio renders mix + stems in ~4 s + ~15 s.
+- `npm run coverage` for a whole film: ~1 s. `fit()` solves a pose in a few ms.
