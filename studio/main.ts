@@ -10,6 +10,7 @@ import { filmIds, loadFilm } from '../engine/films';
 import { FilmPlayer } from '../engine/player';
 import { QUALITY } from '../engine/post';
 import { Stage } from '../engine/stage';
+import { Mixer } from './mixer';
 
 const $ = <T extends HTMLElement>(id: string) => document.getElementById(id) as T;
 
@@ -44,9 +45,13 @@ const SLIDERS: { key: string; label: string; min: number; max: number; step: num
 let film: Film;
 let wrapped: Film;
 let player: FilmPlayer;
-let audio: Record<string, AudioBuffer> = {};
+const audio: Record<string, AudioBuffer> = {};
 let audioCtx: AudioContext | null = null;
 let source: AudioBufferSourceNode | null = null;
+let mixer: Mixer | null = null;
+/** Preview playback only: brings the film's mix to a -1 dBFS peak (finals are mastered by tools/score.ts). */
+let previewGain = 1;
+let playingStems = false;
 let playStart = { t: 0, clock: 0 };
 let busy = false;
 let dirty = true;
@@ -124,32 +129,45 @@ async function boot() {
 
   wireTransport();
   wireTimeline();
+  wireTabs();
   buildInspector();
   resize();
   requestAnimationFrame(tick);
 
   if (film.score) {
+    mixer = new Mixer({
+      film,
+      audio,
+      now,
+      playing: () => state.playing,
+      restart: () => {
+        pause();
+        play();
+      },
+      changed: () => {
+        peaksCache.clear();
+        dirty = true;
+      },
+    });
+    mixer.mount($('paneMixer'));
     const t0 = performance.now();
-    audio = await renderScoreBuffers(film, { only: ['mix'] });
-    normalisePreview(audio.mix);
+    Object.assign(audio, await renderScoreBuffers(film, { only: ['mix'], mix: mixer.overrides }));
+    previewGain = peakGain(audio.mix);
     console.log(`score: mix in ${Math.round(performance.now() - t0)} ms`);
-    const stems = [...film.score.tracks.map((tr) => `stem-${tr.id}`), 'stem-reverb'];
-    Object.assign(audio, await renderScoreBuffers(film, { stems: true, only: stems }));
+    // Per track: the dry stem and its own reverb return (the mixer plays these live); the summed return for its lane.
+    const stems = [...film.score.tracks.flatMap((tr) => [`stem-${tr.id}`, `wet-${tr.id}`]), 'stem-reverb'];
+    Object.assign(audio, await renderScoreBuffers(film, { stems: true, only: stems, mix: { takes: mixer.overrides.takes ?? {} } }));
     peaksCache.clear();
+    dirty = true; // the meters read the stems: refresh them
   }
 }
 
-/** Preview playback only: bring the mix's peak to -1 dBFS (finals are mastered by tools/score.ts). */
-function normalisePreview(buf: AudioBuffer | undefined) {
-  if (!buf) return;
+/** The gain that brings a buffer's peak to -1 dBFS. */
+function peakGain(buf: AudioBuffer | undefined): number {
+  if (!buf) return 1;
   let peak = 0;
   for (let c = 0; c < buf.numberOfChannels; c++) for (const v of buf.getChannelData(c)) peak = Math.max(peak, Math.abs(v));
-  if (peak <= 0) return;
-  const g = Math.pow(10, -1 / 20) / peak;
-  for (let c = 0; c < buf.numberOfChannels; c++) {
-    const d = buf.getChannelData(c);
-    for (let i = 0; i < d.length; i++) d[i] *= g;
-  }
+  return peak > 0 ? Math.pow(10, -1 / 20) / peak : 1;
 }
 
 function resize() {
@@ -165,7 +183,7 @@ function resize() {
 
 function now(): number {
   if (!state.playing) return state.t;
-  const clock = audioCtx && source ? audioCtx.currentTime : performance.now() / 1000;
+  const clock = audioCtx && (source || playingStems) ? audioCtx.currentTime : performance.now() / 1000;
   return playStart.t + (clock - playStart.clock);
 }
 
@@ -175,13 +193,25 @@ function play() {
   state.playing = true;
   $('play').textContent = '❚❚';
   player.setQuality('draft');
+  const stemsReady = !!mixer && (film.score?.tracks ?? []).every((tr) => audio[`stem-${tr.id}`]);
   if (audio.mix && !state.muted) {
     audioCtx ??= new AudioContext({ sampleRate: audio.mix.sampleRate });
-    source = audioCtx.createBufferSource();
-    source.buffer = audio.mix;
-    source.connect(audioCtx.destination);
-    source.start(0, state.t);
-    playStart = { t: state.t, clock: audioCtx.currentTime };
+    if (stemsReady && mixer) {
+      // The mixer plays the stems live (faders, mutes, solos heard at once).
+      const at = mixer.start(audioCtx, state.t, previewGain);
+      playingStems = true;
+      source = null;
+      playStart = { t: state.t, clock: at };
+    } else {
+      source = audioCtx.createBufferSource();
+      source.buffer = audio.mix;
+      const g = audioCtx.createGain();
+      g.gain.value = previewGain;
+      source.connect(g).connect(audioCtx.destination);
+      source.start(0, state.t);
+      playingStems = false;
+      playStart = { t: state.t, clock: audioCtx.currentTime };
+    }
   } else {
     source = null;
     playStart = { t: state.t, clock: performance.now() / 1000 };
@@ -194,6 +224,8 @@ function pause() {
   $('play').textContent = '▶';
   source?.stop();
   source = null;
+  mixer?.stop();
+  playingStems = false;
   player.setQuality(state.quality);
   dirty = true;
   saveHash();
@@ -297,6 +329,19 @@ function updateReadouts() {
 
 // ---------------------------------------------------------------- inspector
 
+function wireTabs() {
+  const buttons = [...document.querySelectorAll<HTMLButtonElement>('.tabs button')];
+  const show = (pane: string) => {
+    for (const b of buttons) {
+      b.classList.toggle('on', b.dataset.pane === pane);
+      $(b.dataset.pane!).hidden = b.dataset.pane !== pane;
+    }
+    localStorage.setItem('studio.tab', pane);
+  };
+  for (const b of buttons) b.onclick = () => show(b.dataset.pane!);
+  show(hash.get('tab') ?? localStorage.getItem('studio.tab') ?? 'inspector');
+}
+
 function buildInspector() {
   const el = $('inspector');
   el.innerHTML = `
@@ -307,7 +352,6 @@ function buildInspector() {
     <h3>Look</h3><div id="iSliders"></div>
     <button class="btn" id="copyOverrides">Copy overrides as JSON</button>
     <button class="btn" id="resetOverrides">Reset overrides</button>
-    <h3>Levels at the playhead</h3><div class="meters" id="iLevels"></div>
     <div class="note">ƒ: driven by the film's functions of t (shotAt / lookAt). No keyframes.</div>
   `;
   const sl = $('iSliders');
@@ -371,18 +415,9 @@ function updateInspector() {
     kv('Grain', look.grain.toFixed(3)) +
     kv('Key light', `${Math.round(look.light.x)}, ${Math.round(look.light.y)} · σ ${Math.round(look.light.sigma)}`) +
     kv('Fade', look.fade.toFixed(2)) +
+    kv('Set', (look.set ?? 1).toFixed(2)) +
     kv('Output', `${width}×${height} · ${film.fps} fps`, false);
-  // Levels: RMS over 50 ms at the playhead, per stem.
-  const lv = $('iLevels');
-  const tracks = film.score?.tracks ?? [];
-  const rows = [...tracks.map((tr) => ({ id: `stem-${tr.id}`, label: tr.label, color: tr.color })), { id: 'stem-reverb', label: 'Reverb', color: '#8b8bd8' }, { id: 'mix', label: 'Mix', color: '#f2f2f2' }];
-  lv.innerHTML = rows
-    .map((r) => {
-      const db = rmsDb(audio[r.id], t);
-      const w = Math.max(0, Math.min(100, ((db + 60) / 60) * 100));
-      return `<div class="meter"><span>${r.label}</span><span class="bar"><i style="width:${w}%;background:${r.color}"></i></span><span>${isFinite(db) ? db.toFixed(1) : '—'}</span></div>`;
-    })
-    .join('');
+  mixer?.meters(rmsDb);
 }
 
 function rmsDb(buf: AudioBuffer | undefined, t: number): number {
@@ -545,7 +580,8 @@ function drawTimeline() {
         for (const v of p) pk = Math.max(pk, v);
         const norm = isMix || pk <= 0 ? 1 : 0.9 / pk;
         g.fillStyle = color;
-        g.globalAlpha = isMix ? 0.75 : 0.85;
+        // A muted track (or one outside a solo) is drawn faint.
+        g.globalAlpha = isMix ? 0.75 : mixer && tr && !mixer.audible(tr.id) ? 0.18 : 0.85;
         for (let c = 0; c < cols; c++) {
           const a = Math.min(1, p[c] * norm) * (row.h / 2 - 2);
           g.fillRect(x0 + c, mid - a, 1, Math.max(0.5, a * 2));

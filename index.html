@@ -53,7 +53,14 @@
         <canvas id="canvas"></canvas>
         <div class="vp-label"><span>FILM</span> <span id="vpInfo" class="dim"></span></div>
       </section>
-      <aside class="inspector" id="inspector"></aside>
+      <aside class="side">
+        <nav class="tabs">
+          <button data-pane="inspector" class="on">Camera</button>
+          <button data-pane="paneMixer">Mixer</button>
+        </nav>
+        <div class="inspector" id="inspector"></div>
+        <div class="inspector mixer" id="paneMixer" hidden></div>
+      </aside>
     </main>
 
     <section class="timeline" id="timeline">
