@@ -37,8 +37,14 @@ export const beats = {
 
 /** The phone screen the film is shot on (iPhone-sized, 393 × 852 pt at 3×), shared by the HASHMRK films. */
 export const SCREEN = { width: 393, height: 852, scale: 3, radius: 54, bezel: 9, thickness: 44 };
-/** Where `npm run capture -- --film hashmrk/pago` writes the UI frames. */
-export const UI_DIR = 'out/hashmrk/pago/ui';
+/**
+ * Where `npm run capture -- --film hashmrk/pago` writes the UI frames. In git
+ * (17 MB), beside the layout it writes: a fresh clone can preview, edit and
+ * render the film without building the product (owner's ask, 2026-12-06: edit
+ * the films in the studio on their own machine). Only a new capture needs
+ * flag-manager.
+ */
+export const UI_DIR = 'projects/hashmrk/films/pago/ui';
 
 /** Sofía Ramírez on the set (projects/hashmrk/set/fixtures.ts DEMO.players[0]); kept literal so the film stays browser-safe. */
 const SOFIA = '91a40000-0000-4000-8000-000000000001';
