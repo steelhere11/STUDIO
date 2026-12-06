@@ -1,0 +1,23 @@
+# The studio's checks on every push and pull request: types, the framing gate
+# (no picture frame over 5% set), the motion targets (the owner's "too much
+# motion"), and determinism (two frames rendered in two sessions, same bytes).
+# The UI captures are in git, so no product build is needed here.
+name: check
+on:
+  push:
+    branches: [main]
+  pull_request:
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - run: npx playwright install --with-deps chromium
+      - run: sudo apt-get update && sudo apt-get install -y ffmpeg
+      - run: npm run check
