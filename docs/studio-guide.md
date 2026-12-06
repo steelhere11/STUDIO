@@ -115,6 +115,8 @@ seek to the end to see it.
 - **Save** (Ctrl+S) writes `edits.json`. **Undo / Redo** (Ctrl+Z, Ctrl+Shift+Z)
   step through your changes; **Revert** goes back to the last save. A dot on
   Save means there are unsaved changes.
+- **Before/after** (or the C key) flips the picture between your unsaved
+  changes and the saved film at the same frame.
 - To hand your changes over, commit and push `edits.json` (GitHub Desktop:
   write a line like "my changes to pago", Commit, Push), or just say in the
   next session that you changed things in the studio: Claude reads

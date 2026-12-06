@@ -50,8 +50,12 @@ const SLIDERS: { key: keyof LookEdits; label: string; min: number; max: number; 
 let exp: FilmExport;
 let store: EditsStore;
 let film: Film;
-/** What the player renders: always the current `film` (rebuilt on every edit). */
-const wrapped = new Proxy({} as Film, { get: (_o, k) => (film as unknown as Record<string | symbol, unknown>)[k] });
+/** The film as last saved (for before/after). */
+let filmSaved: Film;
+/** Before/after: show the saved film instead of the draft, at the same frame. */
+let compare = false;
+/** What the player renders: the current `film` (rebuilt on every edit), or the saved one while comparing. */
+const wrapped = new Proxy({} as Film, { get: (_o, k) => ((compare ? filmSaved : film) as unknown as Record<string | symbol, unknown>)[k] });
 let player: FilmPlayer;
 let shotsPanel: ShotsPanel | null = null;
 let cardPanel: CardPanel | null = null;
@@ -77,6 +81,19 @@ function saveHash() {
 /** The film from its export and the draft edits (the mix stays the code's: the mixer plays the edited mix live). */
 function rebuild() {
   film = realize(exp, store.draft, { mix: false });
+  dirty = true;
+}
+
+function rebuildSaved() {
+  filmSaved = realize(exp, store.saved, { mix: false });
+  dirty = true;
+}
+
+/** Before/after (key C or the button): the saved film and the draft at the same frame. */
+function setCompare(on: boolean) {
+  compare = on && store.dirty;
+  $('compare').classList.toggle('on', compare);
+  $('compare').textContent = compare ? 'Showing saved' : 'Before/after';
   dirty = true;
 }
 
@@ -115,6 +132,7 @@ async function boot() {
   exp = await loadFilmExport(state.filmId);
   store = new EditsStore(state.filmId, await loadEdits(state.filmId));
   rebuild();
+  rebuildSaved();
   scoreCamera = JSON.stringify(store.draft.camera ?? {});
   const fmt = formats[state.format];
   player = await FilmPlayer.create($<HTMLCanvasElement>('canvas'), wrapped, {
@@ -193,6 +211,7 @@ function updateSaveUi() {
   $('undo').toggleAttribute('disabled', !store.canUndo);
   $('redo').toggleAttribute('disabled', !store.canRedo);
   $('dirtyDot').hidden = !d;
+  $('compare').toggleAttribute('disabled', !d);
 }
 
 async function save() {
@@ -230,6 +249,8 @@ function wireEditing() {
 
   store.onChange((why, key) => {
     rebuild();
+    if (why === 'save') rebuildSaved();
+    if (compare && !store.dirty) setCompare(false);
     if (why === 'load') {
       buildInspector();
       shotsPanel?.render();
@@ -250,6 +271,11 @@ function wireEditing() {
     drawTimeline();
   });
   $('save').onclick = () => void save();
+  $('compare').onclick = () => setCompare(!compare);
+  window.addEventListener('keydown', (e) => {
+    const tag = (e.target as HTMLElement).tagName;
+    if (e.code === 'KeyC' && !e.ctrlKey && !e.metaKey && tag !== 'INPUT' && tag !== 'SELECT') setCompare(!compare);
+  });
   $('revert').onclick = () => store.revert();
   $('undo').onclick = () => store.undo();
   $('redo').onclick = () => store.redo();
