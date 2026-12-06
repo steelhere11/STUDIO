@@ -15,7 +15,7 @@
  * the film's score.
  */
 import type { Film } from '../core/film';
-import type { MixOverrides, TrackSpec } from '../core/score';
+import { EQ_HIGH_HZ, EQ_LOW_HZ, type MixOverrides, type TrackSpec } from '../core/score';
 import { encodeWav, renderScoreBuffers } from '../engine/audio/score-engine';
 
 const dbToGain = (db: number) => Math.pow(10, db / 20);
@@ -41,7 +41,9 @@ export class Mixer {
   private solo = new Set<string>();
   /** A/B: true plays the film's own mix (the mixer's state is kept, not applied). */
   private filmMix = false;
-  private nodes = new Map<string, { dry: GainNode; wet: GainNode }>();
+  private nodes = new Map<string, { dry: GainNode; wet: GainNode; eq: BiquadFilterNode[] }>();
+  private analyser: AnalyserNode | null = null;
+  private spectrum: Float32Array | null = null;
   private sources: AudioBufferSourceNode[] = [];
   private reverbBus: GainNode | null = null;
   private status = '';
@@ -100,6 +102,15 @@ export class Mixer {
     return dbToGain((t.gain ?? tr.gain) - tr.gain);
   }
 
+  /** The track's send against the one its wet stem was rendered with (the code's). */
+  private sendRatio(tr: TrackSpec, o = this.overrides): number {
+    return tr.send ? (o.sends?.[tr.id] ?? tr.send) / tr.send : 0;
+  }
+
+  private eqOf(tr: TrackSpec, o = this.overrides) {
+    return { low: o.eq?.[tr.id]?.low ?? tr.eq?.low ?? 0, high: o.eq?.[tr.id]?.high ?? tr.eq?.high ?? 0 };
+  }
+
   private reverbGain(o = this.overrides): number {
     return dbToGain((o.reverb ?? this.spec.reverb.gain) - this.spec.reverb.gain);
   }
@@ -129,6 +140,12 @@ export class Mixer {
     limiter.release.value = 0.06;
     const bus = ctx.createGain();
     bus.connect(hp).connect(glue).connect(limiter).connect(out).connect(ctx.destination);
+    // The spectrum of what plays (drawn in the panel while the film plays).
+    this.analyser = ctx.createAnalyser();
+    this.analyser.fftSize = 4096;
+    this.analyser.smoothingTimeConstant = 0.75;
+    this.spectrum = new Float32Array(this.analyser.frequencyBinCount);
+    out.connect(this.analyser);
     this.reverbBus = ctx.createGain();
     this.reverbBus.gain.value = this.reverbGain();
     this.reverbBus.connect(bus);
@@ -139,11 +156,28 @@ export class Mixer {
       if (!dryBuf) continue;
       const dry = ctx.createGain();
       const wet = ctx.createGain();
-      dry.gain.value = wet.gain.value = this.trackGain(tr);
+      dry.gain.value = this.trackGain(tr);
+      wet.gain.value = this.trackGain(tr) * this.sendRatio(tr);
+      // Tone, live: the stems are flat (the code's tone is none), so the mixer's shelves apply as they are.
+      const e = this.eqOf(tr);
+      const chain = (into: AudioNode) => {
+        const lo = ctx.createBiquadFilter();
+        lo.type = 'lowshelf';
+        lo.frequency.value = EQ_LOW_HZ;
+        lo.gain.value = e.low;
+        const hi = ctx.createBiquadFilter();
+        hi.type = 'highshelf';
+        hi.frequency.value = EQ_HIGH_HZ;
+        hi.gain.value = e.high;
+        lo.connect(hi).connect(into);
+        return [lo, hi];
+      };
+      const dryEq = chain(dry);
+      const wetEq = chain(wet);
       dry.connect(bus);
       wet.connect(this.reverbBus);
-      this.nodes.set(tr.id, { dry, wet });
-      for (const [buf, node] of [[dryBuf, dry], [wetBuf, wet]] as const) {
+      this.nodes.set(tr.id, { dry, wet, eq: [...dryEq, ...wetEq] });
+      for (const [buf, node] of [[dryBuf, dryEq[0]], [wetBuf, wetEq[0]]] as const) {
         if (!buf) continue;
         const src = ctx.createBufferSource();
         src.buffer = buf;
@@ -175,7 +209,9 @@ export class Mixer {
       if (!n) continue;
       const g = this.trackGain(tr);
       n.dry.gain.setTargetAtTime(g, n.dry.context.currentTime, 0.015);
-      n.wet.gain.setTargetAtTime(g, n.wet.context.currentTime, 0.015);
+      n.wet.gain.setTargetAtTime(g * this.sendRatio(tr), n.wet.context.currentTime, 0.015);
+      const e = this.eqOf(tr);
+      n.eq.forEach((f, i) => f.gain.setTargetAtTime(i % 2 ? e.high : e.low, f.context.currentTime, 0.02));
     }
     this.reverbBus?.gain.setTargetAtTime(this.reverbGain(), this.reverbBus.context.currentTime, 0.015);
   }
@@ -195,6 +231,31 @@ export class Mixer {
     if (Object.keys(cur).length) tracks[id] = cur;
     else delete tracks[id];
     this.state = { ...this.state, tracks };
+    this.save();
+    this.applyLive();
+    this.host.changed();
+    this.scheduleMix();
+  }
+
+  /** Tone (dB) and reverb send: live on the stems, and in the offline mix a moment later. */
+  private setTone(id: string, patch: { low?: number; high?: number; send?: number }) {
+    const tr = this.tracks.find((x) => x.id === id)!;
+    if (patch.send !== undefined) {
+      const sends = { ...(this.state.sends ?? {}) };
+      if (Math.abs(patch.send - (tr.send ?? 0)) < 0.005) delete sends[id];
+      else sends[id] = Math.round(patch.send * 100) / 100;
+      this.state = { ...this.state, sends };
+    }
+    if (patch.low !== undefined || patch.high !== undefined) {
+      const cur = { ...(this.state.eq?.[id] ?? {}), ...patch };
+      delete (cur as { send?: number }).send;
+      if (!cur.low) delete cur.low;
+      if (!cur.high) delete cur.high;
+      const eq = { ...(this.state.eq ?? {}) };
+      if (Object.keys(cur).length) eq[id] = cur;
+      else delete eq[id];
+      this.state = { ...this.state, eq };
+    }
     this.save();
     this.applyLive();
     this.host.changed();
@@ -274,6 +335,11 @@ export class Mixer {
             <span class="mx-db">${gain.toFixed(1)}</span>
             <span class="mx-meter"><i style="background:${tr.color}"></i></span>
           </div>
+          <div class="mx-tone">
+            <label title="Low shelf at ${EQ_LOW_HZ} Hz (dB)">low <input class="mx-lo" type="range" min="-12" max="12" step="0.5" value="${this.eqOf(tr, o).low}"><b>${this.eqOf(tr, o).low.toFixed(1)}</b></label>
+            <label title="High shelf at ${EQ_HIGH_HZ / 1000} kHz (dB): down to make it less bright">high <input class="mx-hi" type="range" min="-12" max="12" step="0.5" value="${this.eqOf(tr, o).high}"><b>${this.eqOf(tr, o).high.toFixed(1)}</b></label>
+            ${tr.send ? `<label title="Reverb send">room <input class="mx-send" type="range" min="0" max="1" step="0.01" value="${o.sends?.[tr.id] ?? tr.send}"><b>${(o.sends?.[tr.id] ?? tr.send).toFixed(2)}</b></label>` : '<span></span>'}
+          </div>
         </div>`;
     };
     const rv = o.reverb ?? this.spec.reverb.gain;
@@ -291,7 +357,8 @@ export class Mixer {
         <div class="mx-head"><i class="mx-dot" style="background:#f2f2f2"></i><span class="mx-name">Mix</span><span class="dim">offline, mastered on export</span></div>
         <div class="mx-fader"><span></span><span class="mx-db"></span><span class="mx-meter"><i style="background:#f2f2f2"></i></span></div>
       </div>
-      <div class="note">Your mix is saved with the film (Save, top right): renders and the score use it.</div>
+      <div class="mx-spec"><canvas class="mx-spec-c"></canvas><span class="dim mx-spec-l">spectrum · plays while the film plays</span></div>
+      <div class="note">Your mix is saved with the film (Save, top right): renders and the score use it. Double-click any slider to reset it. "high" down makes a track less bright; "room" is its reverb.</div>
       <button class="btn mx-copy">Copy mix as JSON</button>
       <button class="btn mx-wav">Download WAV (this mix)</button>
       <button class="btn mx-reset">Reset to the code's mix</button>
@@ -322,6 +389,22 @@ export class Mixer {
         this.applyLive();
         this.host.changed();
       };
+      const tone = (cls: string, k: 'low' | 'high' | 'send', def: number) => {
+        const i = r.querySelector(cls) as HTMLInputElement | null;
+        if (!i) return;
+        const b = i.nextElementSibling as HTMLElement;
+        i.oninput = () => {
+          b.textContent = Number(i.value).toFixed(k === 'send' ? 2 : 1);
+          this.setTone(tr.id, { [k]: Number(i.value) });
+        };
+        i.ondblclick = () => {
+          i.value = String(def);
+          i.oninput?.(new Event('input'));
+        };
+      };
+      tone('.mx-lo', 'low', 0);
+      tone('.mx-hi', 'high', 0);
+      tone('.mx-send', 'send', tr.send ?? 0);
       const sel = r.querySelector('.mx-take') as HTMLSelectElement | null;
       if (sel) sel.onchange = () => void this.setTake(tr.id, sel.value);
     }
@@ -388,5 +471,57 @@ export class Mixer {
     }
     set('reverb', rv + 20 * Math.log10(this.reverbGain() + 1e-9));
     set('mix', rms(this.host.audio.mix, t));
+    this.drawSpectrum();
+  }
+
+  /** Log-frequency spectrum of what plays (30 Hz – 16 kHz), with its centroid. */
+  private drawSpectrum() {
+    const cv = this.el?.querySelector('.mx-spec-c') as HTMLCanvasElement | null;
+    if (!cv) return;
+    const dpr = devicePixelRatio || 1;
+    const W = cv.clientWidth;
+    const H = cv.clientHeight;
+    if (!W || !H) return;
+    if (cv.width !== Math.round(W * dpr)) cv.width = Math.round(W * dpr);
+    if (cv.height !== Math.round(H * dpr)) cv.height = Math.round(H * dpr);
+    const g = cv.getContext('2d')!;
+    g.setTransform(dpr, 0, 0, dpr, 0, 0);
+    g.clearRect(0, 0, W, H);
+    const lo = Math.log(30);
+    const hi = Math.log(16000);
+    const xOf = (f: number) => ((Math.log(f) - lo) / (hi - lo)) * W;
+    g.fillStyle = 'rgba(255,255,255,0.08)';
+    g.font = '9px Mono, monospace';
+    for (const f of [100, 250, 1000, 2500, 10000]) {
+      g.fillRect(xOf(f), 0, 1, H);
+      g.fillText(f >= 1000 ? `${f / 1000}k` : String(f), xOf(f) + 2, H - 2);
+    }
+    const label = this.el?.querySelector('.mx-spec-l') as HTMLElement | null;
+    if (!this.analyser || !this.spectrum || !this.host.playing()) return;
+    this.analyser.getFloatFrequencyData(this.spectrum as Float32Array<ArrayBuffer>);
+    const sr = this.analyser.context.sampleRate;
+    const bin = sr / this.analyser.fftSize;
+    g.fillStyle = 'rgba(255,106,43,0.75)';
+    let num = 0;
+    let den = 0;
+    for (let x = 0; x < W; x++) {
+      const f0 = Math.exp(lo + (x / W) * (hi - lo));
+      const f1 = Math.exp(lo + ((x + 1) / W) * (hi - lo));
+      let m = -140;
+      for (let k = Math.floor(f0 / bin); k <= Math.ceil(f1 / bin) && k < this.spectrum.length; k++) m = Math.max(m, this.spectrum[k]);
+      const y = Math.max(0, Math.min(1, (m + 100) / 80));
+      g.fillRect(x, H - 12 - y * (H - 14), 1, y * (H - 14));
+    }
+    for (let k = 1; k < this.spectrum.length; k++) {
+      const p = Math.pow(10, this.spectrum[k] / 10);
+      num += p * k * bin;
+      den += p;
+    }
+    const c = den > 0 ? num / den : 0;
+    if (c > 0) {
+      g.fillStyle = '#f2f2f2';
+      g.fillRect(xOf(c), 0, 1.5, H - 12);
+    }
+    if (label) label.textContent = `spectrum · centroid ${c >= 1000 ? `${(c / 1000).toFixed(2)} kHz` : `${Math.round(c)} Hz`}`;
   }
 }

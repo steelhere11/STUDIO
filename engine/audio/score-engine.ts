@@ -1,5 +1,5 @@
 import type { Film } from '../../core/film';
-import type { MixOverrides, ReverbSpec, Score, ScoreKit, TrackSpec } from '../../core/score';
+import { EQ_HIGH_HZ, EQ_LOW_HZ, type MixOverrides, type ReverbSpec, type Score, type ScoreKit, type TrackSpec } from '../../core/score';
 
 export const SAMPLE_RATE = 48000;
 
@@ -138,14 +138,27 @@ async function build(film: Film, score: Score, ctx: OfflineAudioContext, pass: P
   await score.build(kit);
 }
 
+export function shelf(ctx: BaseAudioContext, type: 'lowshelf' | 'highshelf', hz: number, db: number): BiquadFilterNode {
+  const f = ctx.createBiquadFilter();
+  f.type = type;
+  f.frequency.value = hz;
+  f.gain.value = db;
+  return f;
+}
+
 function trackStrip(ctx: BaseAudioContext, tr: TrackSpec, master: AudioNode, reverbIn: AudioNode, mix: MixOverrides): AudioNode {
   const o = mix.tracks?.[tr.id] ?? {};
   const input = ctx.createGain();
+  // Tone: two shelves (flat unless the track or the mix sets them).
+  const eq = { ...(tr.eq ?? {}), ...(mix.eq?.[tr.id] ?? {}) };
+  let head: AudioNode = input;
+  if (eq.low) head = head.connect(shelf(ctx, 'lowshelf', EQ_LOW_HZ, eq.low));
+  if (eq.high) head = head.connect(shelf(ctx, 'highshelf', EQ_HIGH_HZ, eq.high));
   const pan = ctx.createStereoPanner();
   pan.pan.value = tr.pan ?? 0;
   const fader = ctx.createGain();
   fader.gain.value = o.mute ?? tr.mute ? 0 : dbToGain(o.gain ?? tr.gain);
-  input.connect(pan).connect(fader).connect(master);
+  head.connect(pan).connect(fader).connect(master);
   const sendLevel = mix.sends?.[tr.id] ?? tr.send;
   if (sendLevel) {
     // Post-fader send.

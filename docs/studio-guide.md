@@ -91,9 +91,12 @@ their own).
   changing *when the app does things* needs a new capture (ask Claude).
 
 **Mixer** (tab): per track a fader, mute, solo and **take** (each track has
-round 3's *calm* sound first and the older ones after it), plus the reverb.
-**A · film / B · mixer** compares the film's own mix with yours. Your mix is
-saved with the film.
+round 3's *calm* sound first and the older ones after it), its tone (**low**
+and **high**: turn *high* down to make a track less bright) and its **room**
+(how much reverb), plus the reverb's return. The spectrum under the tracks
+shows what plays, with its centre of weight (lower = darker). **A · film /
+B · mixer** compares the film's own mix with yours. Your mix is saved with the
+film.
 
 **Card** (tab): the slogan (type it, or pick one of the drafts) and the web
 address under it (or none). *Save and render the card* makes the new card;

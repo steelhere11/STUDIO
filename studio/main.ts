@@ -169,7 +169,8 @@ async function renderScore() {
   // Per track: the dry stem and its own reverb return (the mixer plays these live); the summed return for its lane.
   const stems = [...film.score.tracks.flatMap((tr) => [`stem-${tr.id}`, `wet-${tr.id}`]), 'stem-reverb'];
   const o = mixer.overrides;
-  Object.assign(audio, await renderScoreBuffers(film, { stems: true, only: stems, mix: { takes: o.takes ?? {}, sends: o.sends, room: o.room } }));
+  // Stems at the code's faders, sends and tone (the mixer plays those live); takes and the room shape need a render.
+  Object.assign(audio, await renderScoreBuffers(film, { stems: true, only: stems, mix: { takes: o.takes ?? {}, room: o.room } }));
   peaksCache.clear();
   dirty = true; // the meters read the stems: refresh them
   if (state.playing) {

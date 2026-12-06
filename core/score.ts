@@ -16,6 +16,8 @@ export interface TrackSpec {
   pan?: number;
   /** Reverb send, linear 0–1. */
   send?: number;
+  /** Tone, dB: a low shelf at 250 Hz and a high shelf at 2.5 kHz (0 = flat). */
+  eq?: TrackEq;
   mute?: boolean;
   /** One line on what the track is (shown in the mixer). */
   note?: string;
@@ -27,6 +29,14 @@ export interface TrackSpec {
   takes?: string[];
 }
 
+/** A track's tone: shelves in dB (low at 250 Hz, high at 2.5 kHz). */
+export interface TrackEq {
+  low?: number;
+  high?: number;
+}
+export const EQ_LOW_HZ = 250;
+export const EQ_HIGH_HZ = 2500;
+
 /** A mix change over a score's own settings: the studio mixer's state, or a render's. */
 export interface MixOverrides {
   /** Per track: fader (dB) and mute. */
@@ -37,6 +47,8 @@ export interface MixOverrides {
   takes?: Record<string, string>;
   /** Per track: reverb send, linear 0–1. */
   sends?: Record<string, number>;
+  /** Per track: tone (low and high shelves, dB). */
+  eq?: Record<string, TrackEq>;
   /** The room's shape (length, decay, damping, pre-delay) over the score's own. */
   room?: Partial<Omit<ReverbSpec, 'gain'>>;
 }
