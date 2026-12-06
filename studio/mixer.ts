@@ -30,6 +30,10 @@ export interface MixerHost {
   restart(): void;
   /** Lanes and meters must redraw. */
   changed(): void;
+  /** The mix as saved in the film's edits.json (the mixer starts from it). */
+  initial?: MixOverrides;
+  /** The mixer's state changed: it belongs in the film's edits (`mix`). */
+  mixChanged?(state: MixOverrides): void;
 }
 
 export class Mixer {
@@ -46,11 +50,24 @@ export class Mixer {
   private el: HTMLElement | null = null;
 
   constructor(private host: MixerHost) {
-    this.state = JSON.parse(localStorage.getItem(this.key) ?? '{}');
+    this.state = structuredClone(host.initial ?? {});
   }
 
-  private get key() {
-    return `studio.mix.${this.host.film.id}`;
+  /** The mixer's state (what Save writes to edits.json as `mix`). */
+  get mix(): MixOverrides {
+    return this.state;
+  }
+
+  /** Replace the state (undo, revert to saved) and refresh what depends on it. */
+  async load(state: MixOverrides) {
+    const before = Object.keys(this.state.takes ?? {});
+    this.state = structuredClone(state ?? {});
+    const after = Object.keys(this.state.takes ?? {});
+    if (this.el) this.mount(this.el);
+    const retake = [...new Set([...before, ...after])];
+    if (retake.length) await this.renderStems(retake);
+    this.applyLive();
+    this.scheduleMix();
   }
   private get tracks(): TrackSpec[] {
     return this.host.film.score?.tracks ?? [];
@@ -166,7 +183,7 @@ export class Mixer {
   // ---------------------------------------------------------------- state
 
   private save() {
-    localStorage.setItem(this.key, JSON.stringify(this.state));
+    this.host.mixChanged?.(this.state);
   }
 
   private setTrack(id: string, patch: { gain?: number; mute?: boolean }) {
@@ -274,9 +291,10 @@ export class Mixer {
         <div class="mx-head"><i class="mx-dot" style="background:#f2f2f2"></i><span class="mx-name">Mix</span><span class="dim">offline, mastered on export</span></div>
         <div class="mx-fader"><span></span><span class="mx-db"></span><span class="mx-meter"><i style="background:#f2f2f2"></i></span></div>
       </div>
+      <div class="note">Your mix is saved with the film (Save, top right): renders and the score use it.</div>
       <button class="btn mx-copy">Copy mix as JSON</button>
       <button class="btn mx-wav">Download WAV (this mix)</button>
-      <button class="btn mx-reset">Reset to the film's mix</button>
+      <button class="btn mx-reset">Reset to the code's mix</button>
       <div class="note">Faders, mutes and solos are live. A take re-renders that track. The Score lane follows a second later.</div>`;
 
     for (const tr of tracks) {

@@ -79,6 +79,11 @@ export class FilmPlayer {
     return known.reduce((best, k) => (Math.abs(k[1] - r) < Math.abs(best[1] - r) ? k : best))[0];
   }
 
+  /** Forget loaded cards (after one is re-rendered under the same name). */
+  clearOverlays() {
+    this.overlays.clear();
+  }
+
   private overlay(src: string) {
     src = src.replace('{aspect}', this.aspect);
     let p = this.overlays.get(src);

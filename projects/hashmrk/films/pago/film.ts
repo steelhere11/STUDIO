@@ -173,6 +173,8 @@ const PORTRAIT_SHOTS: ShotSpec[] = [
 
 /** The slogan and URL on the end card, until the owner rules (drafts in docs/lessons.md). */
 export const CARD = { line: 'Tú entrena. Las cuotas, al día.', url: 'klubu.app' };
+/** The drafts in docs/lessons.md (none promises a feature the app may not have). */
+const DRAFTS = ['Tú entrena. Las cuotas, al día.', 'Cobrar ya no es perseguir.', 'Menos perseguir, más jugar.', 'Nadie atrasado.', 'Cobra tranquilo.'];
 
 /** A short stable hash (card text → overlay file version, so the studio reloads a re-rendered card). */
 const hash = (s: string) => {
@@ -250,6 +252,6 @@ export default function pago(edits: FilmEdits = {}): Film {
     overlayAt,
     score,
     camera,
-    card: { html: 'projects/hashmrk/cards/end.html', out: 'out/hashmrk/pago/cards/end-{aspect}.png', query: card },
+    card: { html: 'projects/hashmrk/cards/end.html', out: 'out/hashmrk/pago/cards/end-{aspect}.png', query: card, defaults: CARD, drafts: DRAFTS },
   };
 }

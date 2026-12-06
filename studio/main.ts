@@ -1,16 +1,22 @@
 /**
  * The studio: live preview of any film at any instant, scrubbable, with the
- * score in sync, the camera and look values at the playhead, and the look
- * sliders for tuning without re-rendering. What you see here is the same code
- * the headless render runs (engine/player.ts), at a lower quality.
+ * score in sync, the camera and look values at the playhead — and the editor
+ * (owner, 2026-12-06: "use the studio to make my own changes to the videos"):
+ * the look, the shots and their framings, the mix, the end card's words, all
+ * saved to the film's edits.json and rendered from the Render tab. What you see
+ * here is the same code the headless render runs (engine/player.ts), at a
+ * lower quality.
  */
-import { formats, frameAt, frameCount, type Film, type FormatName, type Look } from '../core/film';
+import { formatOf, realize, type FilmExport, type FormatKey, type LookEdits } from '../core/edits';
+import { formats, frameAt, frameCount, type Film, type FormatName } from '../core/film';
 import { renderScoreBuffers } from '../engine/audio/score-engine';
-import { filmIds, loadFilm } from '../engine/films';
+import { filmIds, loadEdits, loadFilmExport } from '../engine/films';
 import { FilmPlayer } from '../engine/player';
 import { QUALITY } from '../engine/post';
 import { Stage } from '../engine/stage';
 import { Mixer } from './mixer';
+import { CardPanel, JobsClient, RenderPanel, ShotsPanel, type StudioCtx } from './panels';
+import { EditsStore } from './store';
 
 const $ = <T extends HTMLElement>(id: string) => document.getElementById(id) as T;
 
@@ -28,10 +34,8 @@ const state = {
   muted: false,
 };
 
-/** Look overrides from the sliders: multipliers (×) or replacements, applied over the film's lookAt(t). */
-const OVERRIDES_KEY = 'studio.overrides';
-const overrides: Record<string, number> = JSON.parse(localStorage.getItem(OVERRIDES_KEY) ?? '{}');
-const SLIDERS: { key: string; label: string; min: number; max: number; step: number; def: number; mode: 'mul' | 'set' }[] = [
+/** The look sliders: multipliers over the film's lookAt(t), saved in edits.json as `look`. */
+const SLIDERS: { key: keyof LookEdits; label: string; min: number; max: number; step: number; def: number; mode: 'mul' | 'set' }[] = [
   { key: 'exposure', label: 'Exposure ×', min: 0.3, max: 2.5, step: 0.01, def: 1, mode: 'mul' },
   { key: 'bloom', label: 'Bloom ×', min: 0, max: 3, step: 0.01, def: 1, mode: 'mul' },
   { key: 'grain', label: 'Grain ×', min: 0, max: 3, step: 0.01, def: 1, mode: 'mul' },
@@ -42,9 +46,17 @@ const SLIDERS: { key: string; label: string; min: number; max: number; step: num
   { key: 'lightGain', label: 'Key light ×', min: 0, max: 3, step: 0.01, def: 1, mode: 'mul' },
 ];
 
+/** The film module's export (a Film or a factory of its edits), the edits, and the film as edited right now. */
+let exp: FilmExport;
+let store: EditsStore;
 let film: Film;
-let wrapped: Film;
+/** What the player renders: always the current `film` (rebuilt on every edit). */
+const wrapped = new Proxy({} as Film, { get: (_o, k) => (film as unknown as Record<string | symbol, unknown>)[k] });
 let player: FilmPlayer;
+let shotsPanel: ShotsPanel | null = null;
+let cardPanel: CardPanel | null = null;
+/** The camera edits the studio's score was rendered with (the bed rides the camera): re-render when they change. */
+let scoreCamera = '';
 const audio: Record<string, AudioBuffer> = {};
 let audioCtx: AudioContext | null = null;
 let source: AudioBufferSourceNode | null = null;
@@ -62,29 +74,13 @@ function saveHash() {
   history.replaceState(null, '', `#${h}`);
 }
 
-function wrapFilm(f: Film): Film {
-  const o = (k: string) => overrides[k] ?? 1;
-  return {
-    ...f,
-    shotAt: (t, aspect) => {
-      const s = f.shotAt(t, aspect);
-      return { ...s, blur: s.blur * o('blur') };
-    },
-    lookAt: (t) => {
-      const l: Look = f.lookAt(t);
-      return {
-        ...l,
-        exposure: l.exposure * o('exposure'),
-        bloom: l.bloom * o('bloom'),
-        grain: l.grain * o('grain'),
-        vignette: Math.min(1, l.vignette * o('vignette')),
-        aberration: l.aberration * o('aberration'),
-        pixelMask: l.pixelMask * o('pixelMask'),
-        light: { ...l.light, gain: l.light.gain * o('lightGain') },
-      };
-    },
-  };
+/** The film from its export and the draft edits (the mix stays the code's: the mixer plays the edited mix live). */
+function rebuild() {
+  film = realize(exp, store.draft, { mix: false });
+  dirty = true;
 }
+
+const formatKey = (): FormatKey => formatOf(formats[state.format].width / formats[state.format].height);
 
 // ---------------------------------------------------------------- setup
 
@@ -103,6 +99,7 @@ async function boot() {
   $<HTMLSelectElement>('format').onchange = (e) => {
     state.format = (e.target as HTMLSelectElement).value as FormatName;
     resize();
+    shotsPanel?.render();
   };
   $<HTMLSelectElement>('quality').onchange = (e) => {
     state.quality = (e.target as HTMLSelectElement).value as keyof typeof QUALITY;
@@ -115,8 +112,10 @@ async function boot() {
     resize();
   };
 
-  film = await loadFilm(state.filmId);
-  wrapped = wrapFilm(film);
+  exp = await loadFilmExport(state.filmId);
+  store = new EditsStore(state.filmId, await loadEdits(state.filmId));
+  rebuild();
+  scoreCamera = JSON.stringify(store.draft.camera ?? {});
   const fmt = formats[state.format];
   player = await FilmPlayer.create($<HTMLCanvasElement>('canvas'), wrapped, {
     width: Math.round(fmt.width * state.res),
@@ -131,12 +130,15 @@ async function boot() {
   wireTimeline();
   wireTabs();
   buildInspector();
+  wireEditing();
   resize();
   requestAnimationFrame(tick);
 
   if (film.score) {
     mixer = new Mixer({
-      film,
+      get film() {
+        return film;
+      },
       audio,
       now,
       playing: () => state.playing,
@@ -148,18 +150,126 @@ async function boot() {
         peaksCache.clear();
         dirty = true;
       },
+      initial: store.saved.mix,
+      mixChanged: (mix) => store.change((d) => (d.mix = structuredClone(mix)), 'mix'),
     });
     mixer.mount($('paneMixer'));
     const t0 = performance.now();
-    Object.assign(audio, await renderScoreBuffers(film, { only: ['mix'], mix: mixer.overrides }));
-    previewGain = peakGain(audio.mix);
-    console.log(`score: mix in ${Math.round(performance.now() - t0)} ms`);
-    // Per track: the dry stem and its own reverb return (the mixer plays these live); the summed return for its lane.
-    const stems = [...film.score.tracks.flatMap((tr) => [`stem-${tr.id}`, `wet-${tr.id}`]), 'stem-reverb'];
-    Object.assign(audio, await renderScoreBuffers(film, { stems: true, only: stems, mix: { takes: mixer.overrides.takes ?? {} } }));
-    peaksCache.clear();
-    dirty = true; // the meters read the stems: refresh them
+    await renderScore();
+    console.log(`score: mix and stems in ${Math.round(performance.now() - t0)} ms`);
   }
+}
+
+/** The score's mix and stems for the film as it stands (after a camera edit, the bed's filter rides a new camera). */
+async function renderScore() {
+  if (!film.score || !mixer) return;
+  scoreCamera = JSON.stringify(store.draft.camera ?? {});
+  Object.assign(audio, await renderScoreBuffers(film, { only: ['mix'], mix: mixer.overrides }));
+  previewGain = peakGain(audio.mix);
+  // Per track: the dry stem and its own reverb return (the mixer plays these live); the summed return for its lane.
+  const stems = [...film.score.tracks.flatMap((tr) => [`stem-${tr.id}`, `wet-${tr.id}`]), 'stem-reverb'];
+  const o = mixer.overrides;
+  Object.assign(audio, await renderScoreBuffers(film, { stems: true, only: stems, mix: { takes: o.takes ?? {}, sends: o.sends, room: o.room } }));
+  peaksCache.clear();
+  dirty = true; // the meters read the stems: refresh them
+  if (state.playing) {
+    pause();
+    play();
+  }
+}
+
+// ---------------------------------------------------------------- editing
+
+const $status = () => $('editStatus');
+function setStatus(msg: string) {
+  $status().textContent = msg;
+}
+
+function updateSaveUi() {
+  const d = store.dirty;
+  $('save').toggleAttribute('disabled', !d);
+  $('revert').toggleAttribute('disabled', !d);
+  $('undo').toggleAttribute('disabled', !store.canUndo);
+  $('redo').toggleAttribute('disabled', !store.canRedo);
+  $('dirtyDot').hidden = !d;
+}
+
+async function save() {
+  try {
+    const where = await store.save();
+    setStatus(`saved · ${where}`);
+  } catch (err) {
+    setStatus(`not saved: ${String((err as Error).message ?? err)}`);
+  }
+}
+
+function wireEditing() {
+  const ctx: StudioCtx = {
+    store,
+    film: () => film,
+    format: formatKey,
+    aspect: () => player.size.width / player.size.height,
+    t: () => state.t,
+    seek,
+    redraw: () => (dirty = true),
+    canvas: $<HTMLCanvasElement>('canvas'),
+    reloadCards: () => {
+      player.clearOverlays();
+      rebuild();
+    },
+    status: setStatus,
+  };
+  const jobs = new JobsClient();
+  shotsPanel = new ShotsPanel(ctx);
+  shotsPanel.mount($('paneShots'));
+  shotsPanel.wireViewport($<HTMLCanvasElement>('canvas'), () => !$('paneShots').hidden);
+  cardPanel = new CardPanel(ctx, jobs);
+  cardPanel.mount($('paneCard'));
+  new RenderPanel(ctx, jobs).mount($('paneRender'));
+
+  store.onChange((why, key) => {
+    rebuild();
+    if (why === 'load') {
+      buildInspector();
+      shotsPanel?.render();
+      cardPanel?.render();
+      if (mixer && JSON.stringify(mixer.mix) !== JSON.stringify(store.draft.mix ?? {})) void mixer.load(store.draft.mix ?? {});
+    } else if (why === 'change') {
+      // A value being dragged or typed keeps its input; anything structural redraws the panel.
+      if (/^(pose|drag|dolly|lens|breath)/.test(key)) shotsPanel?.syncValues();
+      else if (/^(shot|$)/.test(key)) shotsPanel?.render();
+      else shotsPanel?.refreshReadouts();
+    } else if (why === 'save') {
+      if (JSON.stringify(store.draft.camera ?? {}) !== scoreCamera) {
+        setStatus('saved · re-rendering the score for the new camera…');
+        void renderScore().then(() => setStatus('saved · score re-rendered'));
+      }
+    }
+    updateSaveUi();
+    drawTimeline();
+  });
+  $('save').onclick = () => void save();
+  $('revert').onclick = () => store.revert();
+  $('undo').onclick = () => store.undo();
+  $('redo').onclick = () => store.redo();
+  window.addEventListener('keydown', (e) => {
+    const mod = e.ctrlKey || e.metaKey;
+    if (!mod) return;
+    if (e.key === 's') {
+      e.preventDefault();
+      void save();
+    } else if (e.key === 'z' && !e.shiftKey && (e.target as HTMLElement).tagName !== 'INPUT') {
+      e.preventDefault();
+      store.undo();
+    } else if ((e.key === 'z' && e.shiftKey) || e.key === 'y') {
+      e.preventDefault();
+      store.redo();
+    }
+  });
+  window.addEventListener('beforeunload', (e) => {
+    if (store.dirty) e.preventDefault();
+  });
+  updateSaveUi();
 }
 
 /** The gain that brings a buffer's peak to -1 dBFS. */
@@ -238,6 +348,7 @@ function seek(t: number) {
   dirty = true;
   saveHash();
   if (wasPlaying) play();
+  shotsPanel?.refreshReadouts();
 }
 
 const stepFrames = (n: number) => seek((frameAt(film, state.t) + n) / film.fps);
@@ -339,7 +450,8 @@ function wireTabs() {
     localStorage.setItem('studio.tab', pane);
   };
   for (const b of buttons) b.onclick = () => show(b.dataset.pane!);
-  show(hash.get('tab') ?? localStorage.getItem('studio.tab') ?? 'inspector');
+  const want = hash.get('tab') ?? localStorage.getItem('studio.tab') ?? 'inspector';
+  show(buttons.some((b) => b.dataset.pane === want) ? want : 'inspector');
 }
 
 function buildInspector() {
@@ -350,23 +462,23 @@ function buildInspector() {
     <h3>Depth of field</h3><div id="iDof"></div>
     <h3>Film</h3><div id="iFilm"></div>
     <h3>Look</h3><div id="iSliders"></div>
-    <button class="btn" id="copyOverrides">Copy overrides as JSON</button>
-    <button class="btn" id="resetOverrides">Reset overrides</button>
-    <div class="note">ƒ: driven by the film's functions of t (shotAt / lookAt). No keyframes.</div>
+    <button class="btn" id="resetOverrides">Reset the look to the film's</button>
+    <div class="note">The sliders multiply the film's own look over the whole film and are saved with it (Save, top right). Double-click a slider to reset it. ƒ: driven by the film's functions of t (shotAt / lookAt). No keyframes.</div>
   `;
   const sl = $('iSliders');
   for (const s of SLIDERS) {
     const row = document.createElement('label');
     row.className = 'slider';
-    const v = overrides[s.key] ?? s.def;
+    const v = store.draft.look?.[s.key] ?? s.def;
     row.innerHTML = `<span>${s.label}</span><input type="range" min="${s.min}" max="${s.max}" step="${s.step}" value="${v}"><span>${v.toFixed(2)}</span>`;
     const input = row.querySelector('input') as HTMLInputElement;
     const out = row.lastElementChild as HTMLElement;
     input.oninput = () => {
-      overrides[s.key] = Number(input.value);
-      out.textContent = Number(input.value).toFixed(2);
-      localStorage.setItem(OVERRIDES_KEY, JSON.stringify(overrides));
-      dirty = true;
+      const v = Number(input.value);
+      out.textContent = v.toFixed(2);
+      store.change((d) => {
+        d.look = { ...(d.look ?? {}), [s.key]: Math.abs(v - s.def) < 1e-4 ? undefined : v };
+      }, `look.${s.key}`);
     };
     input.ondblclick = () => {
       input.value = String(s.def);
@@ -374,12 +486,9 @@ function buildInspector() {
     };
     sl.appendChild(row);
   }
-  $('copyOverrides').onclick = () => navigator.clipboard.writeText(JSON.stringify(overrides, null, 2));
   $('resetOverrides').onclick = () => {
-    for (const k of Object.keys(overrides)) delete overrides[k];
-    localStorage.removeItem(OVERRIDES_KEY);
+    store.change((d) => delete d.look);
     buildInspector();
-    dirty = true;
   };
 }
 
@@ -390,8 +499,8 @@ function kv(label: string, value: string, f = true) {
 function updateInspector() {
   const t = state.t;
   const { width, height } = player.size;
-  const shot = wrapped.shotAt(t, width / height);
-  const look = wrapped.lookAt(t);
+  const shot = film.shotAt(t, width / height);
+  const look = film.lookAt(t);
   $('iFrame').textContent = `frame ${frameAt(film, t)}`;
   $('iLens').innerHTML =
     kv('Focal length', `${shot.focalLength.toFixed(1)} mm`) +
@@ -439,20 +548,54 @@ function rmsDb(buf: AudioBuffer | undefined, t: number): number {
 const GUTTER = 120;
 const peaksCache = new Map<string, Float32Array>();
 
+/** Where the Shots lane sits on the timeline (set while drawing). */
+let shotsLane = { top: 0, h: 0 };
+
 function wireTimeline() {
   const cv = $<HTMLCanvasElement>('tl');
   let drag = false;
+  let moving: { id: string; t0: number } | null = null;
   const toT = (e: PointerEvent) => {
     const r = cv.getBoundingClientRect();
     return ((e.clientX - r.left - GUTTER) / (r.width - GUTTER - 16)) * film.duration;
   };
+  const snap = (t: number) => Math.round(Math.max(0, Math.min(film.duration, t)) * film.fps) / film.fps;
   cv.onpointerdown = (e) => {
-    drag = true;
     cv.setPointerCapture(e.pointerId);
+    const r = cv.getBoundingClientRect();
+    const y = e.clientY - r.top;
+    const shots = film.camera?.shots(formatKey()) ?? [];
+    if (y >= shotsLane.top && y < shotsLane.top + shotsLane.h && shots.length) {
+      // On the Shots lane: grab a shot's start (its left edge) to retime it, or click a shot to select it.
+      const px = (t: number) => GUTTER + (t / film.duration) * (r.width - GUTTER - 16);
+      const x = e.clientX - r.left;
+      const edge = shots.findIndex((sh, i) => i > 0 && Math.abs(px(sh.at) - x) < 5);
+      if (edge > 0) {
+        moving = { id: shots[edge].id, t0: shots[edge].at };
+        return;
+      }
+      const t = toT(e);
+      const i = Math.max(0, shots.filter((sh) => sh.at <= t).length - 1);
+      document.querySelector<HTMLButtonElement>('.tabs button[data-pane="paneShots"]')?.click();
+      shotsPanel?.select(shots[i].id, false);
+      seek(t);
+      return;
+    }
+    drag = true;
     seek(toT(e));
   };
-  cv.onpointermove = (e) => drag && seek(toT(e));
-  cv.onpointerup = () => (drag = false);
+  cv.onpointermove = (e) => {
+    if (moving) {
+      const t = snap(toT(e));
+      shotsPanel?.patchShot(moving.id, { at: t }, `retime.${moving.id}`);
+      seek(t);
+    } else if (drag) seek(toT(e));
+  };
+  cv.onpointerup = () => {
+    if (moving) shotsPanel?.render();
+    drag = false;
+    moving = null;
+  };
   window.addEventListener('resize', () => {
     peaksCache.clear();
     drawTimeline();
@@ -512,10 +655,11 @@ function drawTimeline() {
     { id: 'ruler', h: 22 },
     { id: 'markers', h: 20 },
     { id: 'cues', h: 22 },
-    { id: 'camera', h: 34 },
-    { id: 'mix', h: 36 },
-    ...tracks.map((tr) => ({ id: `stem-${tr.id}`, h: Math.max(18, (H - 22 - 20 - 22 - 34 - 36 - 8) / (tracks.length + 1)) })),
-    { id: 'stem-reverb', h: Math.max(18, (H - 22 - 20 - 22 - 34 - 36 - 8) / (tracks.length + 1)) },
+    { id: 'shots', h: 26 },
+    { id: 'camera', h: 30 },
+    { id: 'mix', h: 34 },
+    ...tracks.map((tr) => ({ id: `stem-${tr.id}`, h: Math.max(16, (H - 22 - 20 - 22 - 26 - 30 - 34 - 8) / (tracks.length + 1)) })),
+    { id: 'stem-reverb', h: Math.max(16, (H - 22 - 20 - 22 - 26 - 30 - 34 - 8) / (tracks.length + 1)) },
   ];
   let y = 0;
   for (const row of rows) {
@@ -552,6 +696,35 @@ function drawTimeline() {
         g.arc(x, mid, c.kind === 'tap' ? 4 : 3, 0, Math.PI * 2);
         g.fill();
       }
+    } else if (row.id === 'shots') {
+      shotsLane = { top, h: row.h };
+      label('Shots', top + 12, '#a1a1a8', formatKey());
+      const shots = film.camera?.shots(formatKey()) ?? [];
+      shots.forEach((sh, i) => {
+        const a = X(sh.at);
+        const b = X(shots[i + 1]?.at ?? film.duration);
+        const on = sh.id === shotsPanel?.selected;
+        g.fillStyle = on ? 'rgba(255,106,43,0.28)' : i % 2 ? 'rgba(255,255,255,0.07)' : 'rgba(255,255,255,0.12)';
+        g.fillRect(a + 1, top + 3, Math.max(1, b - a - 2), row.h - 6);
+        const glide = sh.glide ?? 0;
+        if (glide > 0) {
+          // A glide in: the camera moves over this stretch.
+          g.fillStyle = 'rgba(255,255,255,0.16)';
+          const w = X(sh.at + glide) - a;
+          for (let k = 0; k < w; k += 4) g.fillRect(a + 1 + k, top + 3, 1.5, row.h - 6);
+        } else if (i > 0) {
+          g.fillStyle = '#d0d0d6';
+          g.fillRect(a - 0.5, top + 1, 1.5, row.h - 2);
+        }
+        g.save();
+        g.beginPath();
+        g.rect(a + 1, top, Math.max(0, b - a - 4), row.h);
+        g.clip();
+        g.fillStyle = on ? '#ffd2bf' : '#d0d0d6';
+        g.font = '500 10px Archivo, sans-serif';
+        g.fillText(sh.label ?? sh.id, a + 5, top + row.h / 2 + 3.5);
+        g.restore();
+      });
     } else if (row.id === 'camera') {
       label('Dolly', top + 14, '#a1a1a8', 'log distance');
       g.strokeStyle = '#d0d0d6';

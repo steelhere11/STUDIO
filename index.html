@@ -13,6 +13,12 @@
       <span class="sep">·</span>
       <span id="marker" class="dim">—</span>
       <span class="grow"></span>
+      <span id="editStatus" class="dim edit-status"></span>
+      <button id="undo" class="tb" title="Undo (Ctrl+Z)" disabled>↶</button>
+      <button id="redo" class="tb" title="Redo (Ctrl+Shift+Z)" disabled>↷</button>
+      <button id="revert" class="tb" title="Throw away the changes since the last save" disabled>Revert</button>
+      <button id="save" class="tb save" title="Save to the film's edits.json (Ctrl+S)" disabled><i id="dirtyDot" hidden>●</i> Save</button>
+      <span class="sep">·</span>
       <select id="format" title="Format">
         <option value="16:9">16:9</option>
         <option value="9:16">9:16</option>
@@ -55,11 +61,17 @@
       </section>
       <aside class="side">
         <nav class="tabs">
-          <button data-pane="inspector" class="on">Camera</button>
-          <button data-pane="paneMixer">Mixer</button>
+          <button data-pane="inspector" class="on" title="The camera's values at the playhead, and the look">Look</button>
+          <button data-pane="paneShots" title="The shot list and each framing">Shots</button>
+          <button data-pane="paneMixer" title="Faders, takes, reverb">Mixer</button>
+          <button data-pane="paneCard" title="The end card's words">Card</button>
+          <button data-pane="paneRender" title="Render and see what was delivered">Render</button>
         </nav>
         <div class="inspector" id="inspector"></div>
+        <div class="inspector shots" id="paneShots" hidden></div>
         <div class="inspector mixer" id="paneMixer" hidden></div>
+        <div class="inspector card" id="paneCard" hidden></div>
+        <div class="inspector render" id="paneRender" hidden></div>
       </aside>
     </main>
 
