@@ -41,6 +41,7 @@ npm run encode -- --film hashmrk/pago                  # MP4 with the score
 npm run film -- --film hashmrk/pago                    # all of the above
 npm run sheet -- --film hashmrk/pago --every 0.75       # contact sheet (preview stills, screen share per still)
 npm run coverage -- --film hashmrk/pago --format 9:16   # share of each frame that is screen vs set
+npm run motion -- --film hashmrk/pago                   # how fast the camera moves the picture (frame widths/s)
 npm run listen -- --film hashmrk/pago                   # listening report + spectrogram/lanes picture
 npm run score -- --film hashmrk/pago --takes pull=saw --dir audio-b   # render other takes for an A/B
 npm run check                                           # types, framing gate (set ≤ 5%), determinism

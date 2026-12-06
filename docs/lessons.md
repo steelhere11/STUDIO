@@ -6,6 +6,9 @@ something we measured or learned the hard way.
 
 ## Owner rulings
 
+- 2026-12-06 (round 2 review, first pass; they will rewatch and send fuller likes and dislikes) — **Too much motion** in the 16:9 cut (`hashmrk-pago-16x9-review.mp4`). Measured by `npm run motion`: the camera moves the picture 77% of the time (mean 0.83 frame widths per second; the macro drifts alone run 0.45 at the opening and 1.1 at the ending; the re-framings peak at 3.7). Round 3 brings it down (targets in `docs/next-session.md`).
+- 2026-12-06 — **«Cobra sin perseguir a nadie.» is out as wording; the direction is right** (collecting without chasing anyone). New wording to choose: drafts in "Waiting for a ruling".
+- 2026-12-06 — **The sound is too high-pitched and too dramatic.** Round 2 moved the score up for phone speakers (centroid ~760 Hz → ~2.3 kHz, bells at D5–D6, a 6.5 kHz shimmer, a riser, long reverb sends): the owner hears that as shrill and over-dramatic. Lower and calmer it is; phone translation must come from the low mids, not the highs.
 - 2026-12-04 (round 2) — Seen: the opening of «Registrar un pago». **Keep the display's subpixels in macro**: the owner likes seeing the phone's pixels.
 - 2026-12-04 (round 2) — **Show much less of the 3D set**: the surface the phone lies on and the phone's edge should rarely be on screen. The screen is the picture; the phone is a frame we glimpse at most. Their biggest note. Measured per frame by `npm run coverage` (see Lessons → Camera).
 - 2026-12-04 (round 2) — **Show the receipt and other parts of the product** (their words: "maybe we could also show our receipt or other things").
@@ -17,10 +20,11 @@ something we measured or learned the hard way.
 
 ## Waiting for a ruling (drafts in the films)
 
-- End card slogan «Cobra sin perseguir a nadie.» and the URL «klubu.app» (`projects/hashmrk/cards/end.html`).
+- End card slogan: same message as «Cobra sin perseguir a nadie.» (rejected wording), new words. Drafts for the owner to pick from or reject (none promises a feature the app may not have): «Cobrar ya no es perseguir.» · «Menos perseguir, más jugar.» · «Tú entrena. Las cuotas, al día.» · «Nadie atrasado.» (the film's own last words, from the app) · «Cobra tranquilo.»
+- The URL «klubu.app» on the card (`projects/hashmrk/cards/end.html`): no ruling yet.
 - Film length: pago is now **18.5 s** (was 16 s) to show the receipt and the after-state; pacing; night look vs day look; 24 fps.
 - Round 2's cut of pago: the camera never leaves the screen; the receipt read in two framings (16:9) or whole (9:16); «Listo» then the after-state (her R-0113 row, Pendiente $3,425, Atrasados 0); the ending macro on «✓ Nadie atrasado» answering the opening's red «Atrasado».
-- Round 2's sound (designed clicks, warm wide bed, D major bells on the answer, whooshes, the app's accents audible). Still checked only by measurement: nobody has listened.
+- Round 2's sound: heard by the owner (too high, too dramatic, see rulings). Whether they compared the A/B files (round 1's voices vs round 2's on the same cut) is not known yet.
 - Whether to show the button's busy spinner before the receipt (the set answers instantly; hold the route to film it).
 - Whether to film the receipt the family gets (the public page `/receipts/<token>` or the PDF from `/api/receipts/<id>/pdf`, both in `apps/web`): needs a second set (the web app with fixtures).
 
@@ -32,6 +36,10 @@ something we measured or learned the hard way.
 - HASHMRK refuses to tick a charge before an amount: type first, then tick. While the amount field is focused it shows the raw «850»; it formats to «$850.00» on blur (the tick blurs it).
 - The «Pago registrado» receipt only appears when the flow starts from Finanzas (a cold link to the form returns to Inicio).
 - `layout.json` keeps `name` (where an element was first seen) and `name.rest` (where it was last seen: a rising sheet at rest). Text probes by regex can match later screens (`/^Atrasado/` also matches «Atrasados»): aim at `name`, not `name.rest`, for anything that changes.
+
+### Motion (round 2 review)
+- `npm run motion` measures how fast the picture moves (frame widths per second, from nine screen points projected a frame apart). Round 2's pago 16:9: mean 0.83, p90 1.49, moving 77% of the time, 9 moves (the camera cut at the player step counts as one and reads as a 41 fw/s spike); 9:16 mean 0.91. The hero loop: 0.015, never visibly moving, and nobody complained about it.
+- In macro, a small drift is a big motion: the opening's 44 pt pan over 2.4 s at 54 pt away is 0.45 frame widths per second; the ending macro's is 1.1. Drift in macro must be tiny (a few pt per second) or replaced by a focus pull.
 
 ### Framing: the screen is the picture (round 2)
 - Measure it: `npm run coverage` (and the sheet's `screen NN` label) gives the share of each frame that is display, bezel, side and surface. Round 1's pago: mean 71% screen, 10.5 s of frames with more than 5% set, 80% set at the pull back. Round 2: 98% (16:9) / 97% (9:16), no frame over 5%.
@@ -52,6 +60,7 @@ something we measured or learned the hard way.
 - Bezel specular must be tight (power ~140, ×0.08) or the phone gets a white outline in wides.
 
 ### Score
+- Measure for the owner's ear, not only for phones (round 2 review): the phone-band numbers improved (loss 5.3 → 1.6 LU) by moving the score up an octave and adding highs, and the owner heard it as high-pitched and dramatic. Keep the centroid near 1 kHz and win phone translation with harmonics in 200–800 Hz; keep "drama" (risers, swells, long tails, bells) to the one moment that earns it, if any.
 - Product sounds can ship quiet: HASHMRK's accents peak at −28 dBFS, so round 1's D5 «pago registrado» played ~22 dB under everything (its stem peaked at −36 dBFS). Set a sample's level with `play(..., { peak: -6 })`, and read the stems' peaks in `npm run listen`.
 - Judge translation by the phone band: `npm run listen` measures loudness through HP 280 Hz + LP 12 kHz. Round 1 lost 5.3 LU there (a 37 Hz bed and a dull 760 Hz centroid); round 2 loses 1.6 LU (bed voiced D2–A3 and brighter, swell an octave up, a quiet shimmer), centroid ~2.3 kHz.
 - Width: round 1 was near mono (side 17.6 dB under mid, L/R correlation 0.72). Pads with voices spread across the field (warmPad width 0.5–0.6) give side −10 dB, correlation 0.5; wider (0.85) went to 0.33, too wide to trust in mono.

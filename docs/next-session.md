@@ -1,6 +1,6 @@
 # Next session — state and priorities
 
-Written at the end of round 2 (2026-12-05). Read `CLAUDE.md`, then this, then
+Written at the end of round 2 (2026-12-05), updated with the owner's first notes (2026-12-06). Read `CLAUDE.md`, then this, then
 `docs/lessons.md` (the owner's rulings and what we measured), then
 `docs/how-it-works.md` and `docs/reference-rex.md`.
 
@@ -45,16 +45,23 @@ npm run check                                          # types, framing gate, de
 
 Iterate with `npm run sheet -- --film <id> --every 0.75` (preview stills with their screen share, ~20 s) and `npm run coverage` before any final render. Render sessions no longer hot-reload, but a resumed render (`--from N`) picks up whatever the code is then: don't change a film's picture code while its frames render.
 
+## Owner's first notes on round 2 (2026-12-06)
+
+They watched `hashmrk-pago-16x9-review.mp4` and will rewatch before a full list of likes and dislikes. So far: **too much motion**; **«Cobra sin perseguir a nadie.» is out as wording, but the message is right**; **the sounds are too high-pitched and dramatic**. All three are in `docs/lessons.md` with what was measured.
+
 ## Open items, in priority order
 
-1. **Repo on GitHub.** `steelhere11/Studio` still does not exist (checked 2026-12-05). The owner creates it (private, empty) and gives the Claude GitHub App access; then `add_repo` (push) and push `main`.
-2. **Owner review of round 2.** Get notes on the new cut (framing, the receipt, the ending), the sound (a first listen: the studio's Mixer A/Bs round 1's takes against round 2's), and the pending rulings: slogan «Cobra sin perseguir a nadie.», «klubu.app», 18.5 s, night look. Record every ruling in `docs/lessons.md`.
-3. **The family's receipt.** The owner asked to see "our receipt". The coach's receipt sheet is now the film's centre; the family's receipt is a page of `apps/web` (`src/app/receipts/[token]/page.tsx`, components in `src/components/receipts/`, PDF at `src/app/api/receipts/public/[token]/pdf/route.tsx`). It reads server-side, on a service-role client: the RPC `get_public_receipt(p_token)` and `receipts.header_snapshot` (`src/lib/queries/receipts.ts`, `loadPublicReceiptRaw`). Playwright routes can't reach server-side fetches, so the set is: `next dev` (or a built `next start`) with the Supabase URL and keys pointed at a small local HTTP server that answers those two reads from fixtures (Sofía's R-0113, the same DEMO data), everything else refused. Then capture the page at 393 pt like the app, and cut to it after «Listo» (the family gets the receipt), or make it its own film (family view).
-4. **Sound, round 3** (after the first listen): tune the clicks and the bed by ear, sidechain ducking of the bed under the ticks, per-track EQ in the mixer, a spectrum analyser in the studio.
-5. **Studio, toward Monk's:** a shot editor (drag a pose, copy back as code; `fit()` boxes drawn over the viewport), per-film panels, a frame-accurate A/B of two looks.
-6. **CI:** `npm run check` exists (types, the framing gate at 5% set for every film in 16:9 and 9:16, two frames rendered in two sessions must match byte for byte; all pass). Left: run it in GitHub Actions once the repo exists, and a short smoke capture (needs flag-manager in CI).
-7. **More formats and films:** 1:1 and 4:5 cards and reframes (`fit()` makes these cheap); next films (attendance QR scan with the scan sounds, family view, coach «+»); a landing-page integration of the hero loop in `apps/web` (a flag-manager task: poster for `prefers-reduced-motion`).
-8. **Other projects:** a twin path for products without a web build (HTML twin checked by pixel diff against screenshots).
+1. **Repo on GitHub.** `steelhere11/Studio` still did not exist on 2026-12-06. The owner creates it (private, empty) and gives the Claude GitHub App access; then `add_repo` (push) and push `main`.
+2. **Get the owner's full notes on round 2** (they are rewatching), and the rulings still open: the slogan's new wording (drafts in `docs/lessons.md`), «klubu.app», 18.5 s, night look, whether they compared the A/B sound files. Record every ruling in `docs/lessons.md` before changing anything they did not ask for.
+3. **Round 3, calmer picture** (pago, both formats), measured with `npm run motion`. Proposed targets, to confirm with the owner's full notes: camera visibly moving ≤ 40% of the time (round 2: 77%), mean ≤ 0.3 frame widths/s (0.83), no re-framing faster than ~1.5 (3.7), macro drift ≤ 0.15 (0.45 opening, 1.1 ending); fewer framings, each held ≥ 1.5 s; let the app's own motion (the bloom, the receipt rising, the sheet dropping) play in a still frame; a cut where a big re-framing would whip. Keep: the screen fills the frame (`npm run coverage`), the subpixel macros, the receipt. Add the motion targets to `npm run check` once agreed.
+4. **Round 3, calmer and lower sound**, as a new take on each track (keep round 2's as takes for the A/B): bells out or one low soft note (D3–D4), the swell back down an octave and with little build, no riser, no shimmer, softer and lower whooshes, clicks with lower bodies (~500–800 Hz) and less edge, reverb sends ~0.2 and a 2–3 s tail. Targets: centroid ~0.9–1.3 kHz, phone-band loss ≤ 3 LU won in 200–800 Hz, each event still leads its moment (`npm run listen`). Then the owner listens; record what they say.
+5. **The end card's new slogan** once the owner picks or writes one (`projects/hashmrk/cards/end.html`, then `npm run card` for 16:9 and 9:16).
+6. **The family's receipt.** The owner asked to see "our receipt". The coach's receipt sheet is now the film's centre; the family's receipt is a page of `apps/web` (`src/app/receipts/[token]/page.tsx`, components in `src/components/receipts/`, PDF at `src/app/api/receipts/public/[token]/pdf/route.tsx`). It reads server-side, on a service-role client: the RPC `get_public_receipt(p_token)` and `receipts.header_snapshot` (`src/lib/queries/receipts.ts`, `loadPublicReceiptRaw`). Playwright routes can't reach server-side fetches, so the set is: `next dev` (or a built `next start`) with the Supabase URL and keys pointed at a small local HTTP server that answers those two reads from fixtures (Sofía's R-0113, the same DEMO data), everything else refused. Then capture the page at 393 pt like the app, and cut to it after «Listo» (the family gets the receipt), or make it its own film (family view).
+7. **Sound tools:** sidechain ducking of the bed under the ticks, per-track EQ in the mixer, a spectrum analyser in the studio.
+8. **Studio, toward Monk's:** a shot editor (drag a pose, copy back as code; `fit()` boxes drawn over the viewport), per-film panels, a frame-accurate A/B of two looks.
+9. **CI:** `npm run check` exists (types, the framing gate at 5% set for every film in 16:9 and 9:16, two frames rendered in two sessions must match byte for byte; all pass). Left: run it in GitHub Actions once the repo exists, and a short smoke capture (needs flag-manager in CI).
+10. **More formats and films:** 1:1 and 4:5 cards and reframes (`fit()` makes these cheap); next films (attendance QR scan with the scan sounds, family view, coach «+»); a landing-page integration of the hero loop in `apps/web` (a flag-manager task: poster for `prefers-reduced-motion`).
+11. **Other projects:** a twin path for products without a web build (HTML twin checked by pixel diff against screenshots).
 
 ## How to work
 

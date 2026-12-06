@@ -16,7 +16,8 @@
     "hashmrk:web": "tsx projects/hashmrk/set/build-web.ts",
     "coverage": "tsx tools/coverage.ts",
     "listen": "tsx tools/listen.ts",
-    "check": "tsx tools/check.ts"
+    "check": "tsx tools/check.ts",
+    "motion": "tsx tools/motion.ts"
   },
   "dependencies": {
     "three": "^0.187.0"
