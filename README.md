@@ -34,10 +34,10 @@ npm run studio
 ```
 
 Opens the studio at http://localhost:5190: pick a film, scrub, play with the
-score, tune the look with the sliders (they override the film's `lookAt` live;
-"Copy overrides as JSON" to paste them back into the film). The Mixer tab has
-mute, solo, a fader and the takes of every track, live while it plays, and an
-A/B against the film's own mix.
+score — and edit it: the look, the shots and how each is framed (drag the
+picture), the mix (faders, takes, tone, reverb), the end card's words; Save
+writes the film's `edits.json`, and the Render tab makes drafts, review copies
+and finals from it. The owner's guide: [`docs/studio-guide.md`](docs/studio-guide.md).
 
 Checks that don't need eyes or ears on every frame:
 
