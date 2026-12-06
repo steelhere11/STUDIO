@@ -16,7 +16,7 @@ export function jobSteps(kind: JobKind, film: string, format: string): { label: 
   const f = ['--film', film];
   const fmt = ['--format', format];
   const score = { label: 'score', args: ['score', '--', ...f] };
-  const card = { label: 'card', args: ['card', '--', ...f] };
+  const card = { label: 'card', args: ['card', '--', ...f, '--format', 'all'] };
   const frames = { label: `frames ${format}`, args: ['render', '--', ...f, ...fmt, '--quality', 'final'] };
   switch (kind) {
     case 'card':
