@@ -1,7 +1,7 @@
 /**
  * Encode rendered frames (+ the mastered score) into deliverables.
  *
- *   npm run encode -- --film hashmrk/pago [--format 16:9] [--preset master|social|hero|review]
+ *   npm run encode -- --film hashmrk/pago [--format 16:9] [--preset master|social|hero|review|draft]
  *                     [--lufs -14] [--from 0 --to 6.5]
  *
  * master: H.264 High, CRF 16, AAC 320k, the score's own loudness (−16 LUFS).
@@ -10,6 +10,8 @@
  *         landing-page loop (show the poster to visitors who reduce motion).
  * review: a light copy for the owner's phone (long side 1280, CRF 21, AAC 192k at
  *         −14 LUFS, ~6 MB for 18 s): what gets sent for notes.
+ * draft:  the review settings on the draft frames (`npm run render -- --draft`):
+ *         a quick look from the studio, never mistaken for a final.
  */
 import { existsSync, mkdirSync, statSync } from 'node:fs';
 import { join } from 'node:path';
@@ -24,7 +26,8 @@ const scaleTo709 = 'scale=out_color_matrix=bt709:out_range=tv';
 export async function encode(opts: { film: string; format?: string; preset?: string; lufs?: number; from?: number; to?: number; fps?: number }) {
   const format = (opts.format ?? '16:9').replace(':', 'x');
   const base = join('out', opts.film);
-  const frames = join(base, format, 'frames', '%05d.png');
+  const preset0 = opts.preset ?? 'master';
+  const frames = join(base, preset0 === 'draft' ? `${format}-draft` : format, 'frames', '%05d.png');
   const fps = String(opts.fps ?? (await loadFilmNode(opts.film)).fps);
   const preset = opts.preset ?? 'master';
   const name = opts.film.replace('/', '-');
@@ -46,7 +49,7 @@ export async function encode(opts: { film: string; format?: string; preset?: str
   }
 
   let audio = join(base, 'audio', 'master.wav');
-  if (preset === 'social' || preset === 'review' || opts.lufs) {
+  if (preset === 'social' || preset === 'review' || preset === 'draft' || opts.lufs) {
     const target = opts.lufs ?? -14;
     const out = join(base, 'audio', `master${target}.wav`);
     const m = await masterAudio(join(base, 'audio', 'mix.wav'), out, target, -1);
@@ -54,7 +57,7 @@ export async function encode(opts: { film: string; format?: string; preset?: str
     audio = out;
   }
   const hasAudio = existsSync(audio);
-  const review = preset === 'review';
+  const review = preset === 'review' || preset === 'draft';
   const out = join(dir, `${name}-${format}${preset === 'social' || review ? `-${preset}` : ''}.mp4`);
   const fit = format.startsWith('9x') || format === '4x5' ? 'scale=-2:1280:flags=lanczos,' : 'scale=1280:-2:flags=lanczos,';
   await ffmpeg([
@@ -75,7 +78,7 @@ export async function encode(opts: { film: string; format?: string; preset?: str
 if (process.argv[1]?.endsWith('encode.ts')) {
   const a = args();
   if (!a.film) {
-    console.error('usage: npm run encode -- --film <project/film> [--format 16:9] [--preset master|social|hero|review] [--lufs -14] [--from s --to s]');
+    console.error('usage: npm run encode -- --film <project/film> [--format 16:9] [--preset master|social|hero|review|draft] [--lufs -14] [--from s --to s]');
     process.exit(1);
   }
   encode({ film: a.film, format: a.format, preset: a.preset, lufs: a.lufs ? Number(a.lufs) : undefined, from: a.from ? Number(a.from) : undefined, to: a.to ? Number(a.to) : undefined }).catch((e) => {

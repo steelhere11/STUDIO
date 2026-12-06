@@ -2,10 +2,12 @@
  * Render a film's frames to a PNG sequence, deterministically.
  *
  *   npm run render -- --film hashmrk/pago [--format 16:9] [--quality final|preview|draft]
- *                     [--from 0] [--to 99] [--frames 0,48,120] [--scale 0.5]
+ *                     [--from 0] [--to 99] [--frames 0,48,120] [--scale 0.5] [--draft]
  *
  * Frames land in out/<film>/<format>/frames/00000.png. Re-rendering a range
  * replaces only those files, so a long render can be resumed or patched.
+ * --draft writes to out/<film>/<format>-draft/frames (a quick look that never
+ * overwrites the finals; `npm run encode -- --preset draft` makes its MP4).
  */
 import { spawn } from 'node:child_process';
 import { mkdirSync } from 'node:fs';
@@ -23,7 +25,7 @@ interface Info {
   renderer: string;
 }
 
-export async function renderFrames(opts: { film: string; format?: string; quality?: string; from?: number; to?: number; frames?: number[]; scale?: number; out?: string }) {
+export async function renderFrames(opts: { film: string; format?: string; quality?: string; from?: number; to?: number; frames?: number[]; scale?: number; out?: string; draft?: boolean }) {
   const formatName = (opts.format ?? '16:9') as FormatName;
   const fmt = formats[formatName];
   if (!fmt) throw new Error(`Unknown format ${formatName}: ${Object.keys(formats).join(', ')}`);
@@ -35,7 +37,7 @@ export async function renderFrames(opts: { film: string; format?: string; qualit
   try {
     const info = (await session.page.evaluate('window.__render.info()')) as Info;
     const list = opts.frames ?? range(opts.from ?? 0, Math.min(opts.to ?? info.frames - 1, info.frames - 1));
-    const dir = opts.out ?? join('out', opts.film, formatName.replace(':', 'x'), 'frames');
+    const dir = opts.out ?? join('out', opts.film, `${formatName.replace(':', 'x')}${opts.draft ? '-draft' : ''}`, 'frames');
     mkdirSync(dir, { recursive: true });
     console.log(`${info.id} · ${width}×${height} · ${quality} · ${list.length} frames · ${info.renderer}`);
     const t0 = Date.now();
@@ -87,6 +89,7 @@ if (import.meta.url === `file://${process.argv[1]}` || process.argv[1]?.endsWith
     frames: a.frames ? a.frames.split(',').map(Number) : undefined,
     scale: a.scale ? Number(a.scale) : undefined,
     out: a.out,
+    draft: a.draft === 'true',
   }).catch((err) => {
     console.error(err);
     process.exit(1);

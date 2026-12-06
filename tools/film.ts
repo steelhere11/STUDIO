@@ -8,7 +8,7 @@ import { existsSync } from 'node:fs';
 import { join } from 'node:path';
 
 import type { FormatName } from '../core/film';
-import { renderCard } from './card';
+import { renderCard, renderFilmCards } from './card';
 import { encode } from './encode';
 import { loadFilmNode } from './lib/films';
 import { args, hasFfmpeg } from './lib/session';
@@ -30,7 +30,8 @@ const [project, name] = a.film.split('/');
 if (!existsSync(join(film.uiDir, 'manifest.json'))) console.warn(`! no UI capture in ${film.uiDir} — run: npm run capture -- --film ${a.film}`);
 if (film.score) await renderScoreFiles(a.film);
 const card = join('projects', project, 'cards', 'end.html');
-if (existsSync(card)) await renderCard(card, join('out', project, name, 'cards', `end-${format.replace(':', 'x')}.png`), format);
+if (film.card) await renderFilmCards(a.film, format);
+else if (existsSync(card)) await renderCard(card, join('out', project, name, 'cards', `end-${format.replace(':', 'x')}.png`), format);
 await renderFrames({ film: a.film, format, quality: a.quality ?? 'final' });
 await encode({ film: a.film, format, preset: 'master' });
 if (a.social) await encode({ film: a.film, format, preset: 'social' });

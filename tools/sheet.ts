@@ -26,7 +26,7 @@ const times = a.every
   ? Array.from({ length: Math.floor(film.duration / Number(a.every)) }, (_, i) => i * Number(a.every) + offset)
   : film.markers.map((m) => Math.min(film.duration - 0.05, m.t + offset));
 const frames = [...new Set(times.map((t) => frameAt(film, t)))];
-const dir = join('scratch', 'sheet', a.film.replace('/', '-'));
+const dir = join('scratch', 'sheet', `${a.film.replace('/', '-')}-${format.replace(':', 'x')}`);
 mkdirSync(dir, { recursive: true });
 await renderFrames({ film: a.film, format, quality: a.quality ?? 'preview', frames, scale: 0.5, out: dir });
 
@@ -48,7 +48,7 @@ const rows = Math.ceil(frames.length / cols);
 const blanks: string[] = [];
 for (let i = frames.length; i < rows * cols; i++) blanks.push(`color=c=black:s=${w}x${h}:d=1[v${i}]`);
 const layout = Array.from({ length: rows * cols }, (_, i) => `${(i % cols) * w}_${Math.floor(i / cols) * h}`).join('|');
-const out = join('scratch', `${a.film.replace('/', '-')}-sheet.png`);
+const out = join('scratch', `${a.film.replace('/', '-')}-${format.replace(':', 'x')}-sheet.png`);
 await ffmpeg([
   '-y',
   ...inputs,

@@ -2,7 +2,8 @@
 <!--
   The HASHMRK end card. Rendered transparent by tools/card.ts at the film's
   output size, composited by the final pass over black.
-  ?line=… overrides the slogan.
+  ?line=… overrides the slogan; ?url= the URL (empty hides it). The film's
+  card (film.ts `card`, edited in the studio's Card tab) passes both.
 -->
 <html>
   <head>
@@ -21,13 +22,17 @@
   <body>
     <div class="card">
       <img class="lockup" src="../brand/lockup.svg" alt="HASHMRK" />
-      <div class="line" id="line">Cobra sin perseguir a nadie.</div>
+      <div class="line" id="line">Tú entrena. Las cuotas, al día.</div>
       <div class="url" id="url">klubu.app</div>
     </div>
     <script>
       const q = new URLSearchParams(location.search);
       if (q.get('line')) document.getElementById('line').textContent = q.get('line');
-      if (q.has('url')) document.getElementById('url').textContent = q.get('url');
+      if (q.has('url')) {
+        const u = document.getElementById('url');
+        u.textContent = q.get('url');
+        u.hidden = !q.get('url');
+      }
       Promise.all([document.fonts.ready, ...[...document.images].map((i) => i.decode())]).then(() => (document.title = 'ready'));
     </script>
   </body>

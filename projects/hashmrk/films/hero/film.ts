@@ -7,9 +7,8 @@
  * «Atrasado $850», the week chart. Visitors who reduce motion get the poster.
  */
 import { defaultLook, type Film, type Look, type Shot } from '../../../../core/film';
-import pago from '../pago/film';
 import { fit } from '../../../../engine/framing';
-import { layout } from '../pago/beats';
+import { SCREEN, UI_DIR, layout } from '../pago/beats';
 
 const duration = 8;
 const TAU = Math.PI * 2;
@@ -28,7 +27,7 @@ const base = (aspect: number) => {
   let b = bases.get(aspect);
   if (!b) {
     const portrait = aspect < 1;
-    const { cropped: _c, ...shot } = fit(pago.screen, portrait ? { x: 16, y: 40, w: 361, h: 600 } : roi, {
+    const { cropped: _c, ...shot } = fit(SCREEN, portrait ? { x: 16, y: 40, w: 361, h: 600 } : roi, {
       azimuth: portrait ? -4 : -10,
       elevation: portrait ? 63 : 58,
       roll: portrait ? -1 : -3,
@@ -79,8 +78,8 @@ const film: Film = {
   title: 'Finanzas (hero loop)',
   fps: 24,
   duration,
-  screen: pago.screen,
-  uiDir: pago.uiDir,
+  screen: SCREEN,
+  uiDir: UI_DIR,
   uiAt: () => 0,
   markers: [{ t: 0, label: 'Loop' }],
   cues: [],

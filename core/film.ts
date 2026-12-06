@@ -1,3 +1,4 @@
+import type { FormatKey, ShotSpec } from './edits';
 import type { Score } from './score';
 
 /**
@@ -119,6 +120,30 @@ export interface Film {
   overlayAt?(t: number): Overlay | null;
   /** The sound, built from the same cues and curves. */
   score?: Score;
+  /** The camera as a shot list, when the film's camera is one (`engine/shots.ts`): the studio's Shots panel edits it. */
+  camera?: CameraModel;
+  /** The end card: an HTML page rendered to one PNG per format (`npm run card -- --film <id>`). */
+  card?: CardSpec;
+}
+
+/** What the studio needs to know of a shot-list camera (implemented by `engine/shots.ts`). */
+export interface CameraModel {
+  shots(format: FormatKey): ShotSpec[];
+  poseNames(format: FormatKey): string[];
+  /** A named pose for an aspect, edits applied. */
+  pose(name: string, aspect: number): Omit<Shot, 'focus'>;
+  /** The same pose as the film's code has it (no edits). */
+  basePose(name: string, aspect: number): Omit<Shot, 'focus'>;
+  shotIndexAt(t: number, aspect: number): number;
+}
+
+export interface CardSpec {
+  /** The card's page, from the repo root. */
+  html: string;
+  /** Output PNG; `{aspect}` becomes 16x9, 9x16, 1x1 or 4x5. */
+  out: string;
+  /** Passed to the page as its query string (the slogan, the URL). */
+  query?: Record<string, string>;
 }
 
 export const frameCount = (film: Pick<Film, 'fps' | 'duration'>) => Math.round(film.fps * film.duration);

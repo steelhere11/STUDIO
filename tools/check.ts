@@ -6,7 +6,9 @@
  * 1. types: tsc --noEmit
  * 2. framing: every film, 16:9 and 9:16, no picture frame shows more than
  *    --max-set of the set (the owner's ruling: the screen is the picture)
- * 3. determinism: two frames rendered in two separate sessions must be the
+ * 3. motion: every film, 16:9 and 9:16, meets the round-3 motion targets
+ *    (`TARGETS` in tools/motion.ts; the owner's note "too much motion")
+ * 4. determinism: two frames rendered in two separate sessions must be the
  *    same bytes (small preview renders, so it takes seconds, not minutes)
  *
  * Exits 1 on any failure.
@@ -20,6 +22,7 @@ import { frameCount, formats, type FormatName } from '../core/film';
 import { filmIdsNode, loadFilmNode } from './lib/films';
 import { args } from './lib/session';
 import { coverageAt } from './coverage';
+import { missedTargets, motionStats, TARGETS } from './motion';
 import { renderFrames } from './render';
 
 const a = args();
@@ -51,6 +54,19 @@ for (const id of ids) {
     const line = `${id} ${format}: worst ${(worst.set * 100).toFixed(1)}% at f${worst.f}`;
     if (worst.set <= maxSet) console.log(`  ✓ ${line}`);
     else fail(line);
+  }
+}
+
+console.log(`motion (mean ≤ ${TARGETS.mean}, re-framing ≤ ${TARGETS.max}, moving ≤ ${TARGETS.moving * 100}%, macro drift ≤ ${TARGETS.macro} frame widths/s)`);
+for (const id of ids) {
+  const film = await loadFilmNode(id);
+  for (const format of ['16:9', '9:16'] as FormatName[]) {
+    const fmt = formats[format];
+    const m = motionStats(film, fmt.width / fmt.height);
+    const line = `${id} ${format}: mean ${m.mean.toFixed(2)} · max ${m.max.toFixed(2)} · moving ${(m.moving * 100).toFixed(0)}% · macro ${m.macroMax.toFixed(2)} · ${m.cuts} cuts`;
+    const miss = missedTargets(m);
+    if (!miss.length) console.log(`  ✓ ${line}`);
+    else fail(`${line}: ${miss.join('; ')}`);
   }
 }
 
