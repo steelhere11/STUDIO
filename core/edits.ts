@@ -159,9 +159,9 @@ export function applyEdits(film: Film, edits: FilmEdits = {}, o: { mix?: boolean
           const t = mix.tracks?.[tr.id] ?? {};
           const take = mix.takes?.[tr.id];
           const takes = take && tr.takes?.includes(take) ? [take, ...tr.takes.filter((k) => k !== take)] : tr.takes;
-          return { ...tr, gain: t.gain ?? tr.gain, mute: t.mute ?? tr.mute, takes };
+          return { ...tr, gain: t.gain ?? tr.gain, mute: t.mute ?? tr.mute, send: mix.sends?.[tr.id] ?? tr.send, takes };
         }),
-        reverb: { ...score.reverb, gain: mix.reverb ?? score.reverb.gain },
+        reverb: { ...score.reverb, ...(mix.room ?? {}), gain: mix.reverb ?? score.reverb.gain },
       },
     };
   }

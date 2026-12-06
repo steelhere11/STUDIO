@@ -35,6 +35,10 @@ export interface MixOverrides {
   reverb?: number;
   /** Per track: which take plays. */
   takes?: Record<string, string>;
+  /** Per track: reverb send, linear 0–1. */
+  sends?: Record<string, number>;
+  /** The room's shape (length, decay, damping, pre-delay) over the score's own. */
+  room?: Partial<Omit<ReverbSpec, 'gain'>>;
 }
 
 export interface ReverbSpec {

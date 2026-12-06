@@ -1,0 +1,15 @@
+{
+  "takes": { "ticks": "modal", "pull": "warm", "swell": "warm", "air": "on", "accent": "r2", "bell": "on" },
+  "tracks": {
+    "ticks": { "gain": -6 },
+    "pull": { "gain": -14 },
+    "swell": { "gain": -15 },
+    "air": { "gain": -9 },
+    "accent": { "gain": -5 },
+    "bell": { "gain": -10 },
+    "hit": { "gain": -11 }
+  },
+  "sends": { "ticks": 0.16, "pull": 0.25, "swell": 0.55, "air": 0.4, "accent": 0.45, "bell": 0.7, "hit": 0.5 },
+  "room": { "seconds": 5.5, "decay": 1.1, "damp": 3200, "predelay": 0.02 },
+  "reverb": -6
+}

@@ -202,7 +202,7 @@ export function click(
   kit: ScoreKit,
   dest: AudioNode,
   t: number,
-  o: { gain?: number; pitch?: number; body?: number; edge?: number; knock?: number; pan?: number; decay?: number } = {},
+  o: { gain?: number; pitch?: number; body?: number; edge?: number; edgeFreq?: number; knock?: number; pan?: number; decay?: number } = {},
 ) {
   const { ctx } = kit;
   const g = (o.gain ?? 1) * (1 + (kit.random() - 0.5) * 0.18);
@@ -216,7 +216,8 @@ export function click(
   n.buffer = noise(kit);
   const bp = ctx.createBiquadFilter();
   bp.type = 'bandpass';
-  bp.frequency.value = 5200;
+  // The edge's colour: 5.2 kHz is a crisp plastic tick; ~2.5–3 kHz is a soft one (round 3: "too high-pitched").
+  bp.frequency.value = o.edgeFreq ?? 5200;
   bp.Q.value = 1.1;
   const ea = ctx.createGain();
   expEnv(ea.gain, t, 0.55 * g * (o.edge ?? 1), 0.0004, 0.0009);

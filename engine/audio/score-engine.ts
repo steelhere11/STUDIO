@@ -68,7 +68,7 @@ async function build(film: Film, score: Score, ctx: OfflineAudioContext, pass: P
   const reverbIn = ctx.createGain();
   const conv = ctx.createConvolver();
   conv.normalize = true;
-  conv.buffer = impulse(ctx, score.reverb, seeded(0x2e7e7b));
+  conv.buffer = impulse(ctx, { ...score.reverb, ...(mix.room ?? {}) }, seeded(0x2e7e7b));
   const reverbOut = ctx.createGain();
   reverbOut.gain.value = dbToGain(mix.reverb ?? score.reverb.gain);
   reverbIn.connect(conv).connect(reverbOut);
@@ -146,10 +146,11 @@ function trackStrip(ctx: BaseAudioContext, tr: TrackSpec, master: AudioNode, rev
   const fader = ctx.createGain();
   fader.gain.value = o.mute ?? tr.mute ? 0 : dbToGain(o.gain ?? tr.gain);
   input.connect(pan).connect(fader).connect(master);
-  if (tr.send) {
+  const sendLevel = mix.sends?.[tr.id] ?? tr.send;
+  if (sendLevel) {
     // Post-fader send.
     const send = ctx.createGain();
-    send.gain.value = tr.send;
+    send.gain.value = sendLevel;
     fader.connect(send).connect(reverbIn);
   }
   return input;
