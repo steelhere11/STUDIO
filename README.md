@@ -19,7 +19,7 @@ Node 20+, ffmpeg on the PATH, and Playwright's Chromium.
 ```powershell
 winget install OpenJS.NodeJS.LTS
 winget install Gyan.FFmpeg
-git clone https://github.com/steelhere11/Studio.git
+git clone https://github.com/steelhere11/STUDIO.git Studio
 cd Studio
 npm install
 npx playwright install chromium

@@ -14,6 +14,7 @@ something we measured or learned the hard way.
 - 2026-12-04 (round 2) — **Show the receipt and other parts of the product** (their words: "maybe we could also show our receipt or other things").
 - 2026-12-04 (round 2) — No notes yet on sound, the end card (slogan, «klubu.app»), length or the night look: those stay drafts (below).
 - 2026-12-04 — First film: **registering a payment** (HASHMRK). On-screen text in **Spanish** (the app's own es-MX UI).
+- 2026-12-06 — The repo is **`steelhere11/STUDIO`** on GitHub (private), with the Claude GitHub App given access; `main` is pushed.
 - 2026-12-04 — The system lives in its own private repo, **Studio**, for HASHMRK and other projects.
 - 2026-12-04 — Owner's machine: **HP ZBook 15 G5** (Windows, no Apple Silicon). The studio runs there in Chrome; heavy renders can run there with `STUDIO_GPU=1` or in a cloud session in software.
 - 2026-12-04 — References: Alasdair Monk's Rex trailer (`docs/reference-rex.md`) and a product video with tilted UI cards, shallow focus, grain and colour only on small icons (source unknown).
