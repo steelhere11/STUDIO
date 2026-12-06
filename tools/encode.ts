@@ -2,7 +2,7 @@
  * Encode rendered frames (+ the mastered score) into deliverables.
  *
  *   npm run encode -- --film hashmrk/pago [--format 16:9] [--preset master|social|hero|review|draft]
- *                     [--lufs -14] [--from 0 --to 6.5]
+ *                     [--lufs -14] [--from 0 --to 6.5] [--audio audio-r2 --tag sound-r2]
  *
  * master: H.264 High, CRF 16, AAC 320k, the score's own loudness (−16 LUFS).
  * social: same picture, audio re-mastered to −14 LUFS (where the feeds normalise).
@@ -23,7 +23,7 @@ import { args, ffmpeg } from './lib/session';
 const color = ['-colorspace', 'bt709', '-color_primaries', 'bt709', '-color_trc', 'bt709', '-color_range', 'tv'];
 const scaleTo709 = 'scale=out_color_matrix=bt709:out_range=tv';
 
-export async function encode(opts: { film: string; format?: string; preset?: string; lufs?: number; from?: number; to?: number; fps?: number }) {
+export async function encode(opts: { film: string; format?: string; preset?: string; lufs?: number; from?: number; to?: number; fps?: number; audio?: string; tag?: string }) {
   const format = (opts.format ?? '16:9').replace(':', 'x');
   const base = join('out', opts.film);
   const preset0 = opts.preset ?? 'master';
@@ -48,17 +48,19 @@ export async function encode(opts: { film: string; format?: string; preset?: str
     return [mp4, webm, poster];
   }
 
-  let audio = join(base, 'audio', 'master.wav');
+  // --audio audio-r2 takes another score render (an A/B: the same picture with another sound).
+  const audioDir = join(base, opts.audio ?? 'audio');
+  let audio = join(audioDir, 'master.wav');
   if (preset === 'social' || preset === 'review' || preset === 'draft' || opts.lufs) {
     const target = opts.lufs ?? -14;
-    const out = join(base, 'audio', `master${target}.wav`);
-    const m = await masterAudio(join(base, 'audio', 'mix.wav'), out, target, -1);
+    const out = join(audioDir, `master${target}.wav`);
+    const m = await masterAudio(join(audioDir, 'mix.wav'), out, target, -1);
     console.log(`  audio re-mastered: ${m.integrated.toFixed(1)} LUFS · ${m.truePeak.toFixed(1)} dBTP`);
     audio = out;
   }
   const hasAudio = existsSync(audio);
   const review = preset === 'review' || preset === 'draft';
-  const out = join(dir, `${name}-${format}${preset === 'social' || review ? `-${preset}` : ''}.mp4`);
+  const out = join(dir, `${name}-${format}${preset === 'social' || review ? `-${preset}` : ''}${opts.tag ? `-${opts.tag}` : ''}.mp4`);
   const fit = format.startsWith('9x') || format === '4x5' ? 'scale=-2:1280:flags=lanczos,' : 'scale=1280:-2:flags=lanczos,';
   await ffmpeg([
     '-y',
@@ -81,7 +83,7 @@ if (process.argv[1]?.endsWith('encode.ts')) {
     console.error('usage: npm run encode -- --film <project/film> [--format 16:9] [--preset master|social|hero|review|draft] [--lufs -14] [--from s --to s]');
     process.exit(1);
   }
-  encode({ film: a.film, format: a.format, preset: a.preset, lufs: a.lufs ? Number(a.lufs) : undefined, from: a.from ? Number(a.from) : undefined, to: a.to ? Number(a.to) : undefined }).catch((e) => {
+  encode({ film: a.film, format: a.format, preset: a.preset, lufs: a.lufs ? Number(a.lufs) : undefined, from: a.from ? Number(a.from) : undefined, to: a.to ? Number(a.to) : undefined, audio: a.audio, tag: a.tag }).catch((e) => {
     console.error(e);
     process.exit(1);
   });
