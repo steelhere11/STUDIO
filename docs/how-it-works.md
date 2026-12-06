@@ -53,6 +53,26 @@ budget stops the camera short. Films call `fit` once per pose and aspect;
 `npm run coverage` prints the shares per frame, and the contact sheet labels
 each still with its screen share.
 
+**The camera as a shot list** (`engine/shots.ts`, round 3): a film names its
+poses (fixed, or framed by content with `fit`) per orientation, and lists its
+shots: each starts at `at`, cuts in (no `glide`) or glides in from where the
+previous shot left the camera, holds its pose, and may creep toward a second
+pose over the hold. Between shots nothing moves but a small hand-held breath
+scaled to distance. 16:9 and 9:16 have their own lists. `npm run motion`
+measures the picture's speed per frame (frame widths per second, cuts counted
+apart, from the shot list) and `npm run check` holds every film to the calm
+targets in `engine/motion.ts`.
+
+**Edits** (`core/edits.ts`, round 3): a film module exports a factory of its
+edits. `projects/<p>/films/<f>/edits.json` (the owner's, written by the
+studio's Save) holds look multipliers, per-format pose values, shot changes
+(time, glide, ease, pose, creep, removed, added), the mix (faders, mutes,
+takes, sends, the room) and the card's words. The loaders (`engine/films.ts`
+in the browser, through the studio's server; `tools/lib/films.ts` in Node)
+read it and `realize` the film: the factory applies the camera and card edits,
+`applyEdits` the look and the mix. So the studio, the renders, the score and
+the checks all see the same edited film.
+
 ## 3. The film passes (`engine/post.ts`)
 
 1. Scene → half-float, MSAA.
@@ -101,13 +121,13 @@ loss through a phone speaker's band, stereo width and correlation, spectral
 centroid, each stem's level, which stems lead at each cue and marker, and a
 picture (spectrogram over the stems' lanes, with cues and markers).
 
-## 5. The studio
+## 5. The studio (and the editor)
 
 `npm run studio`. The same `FilmPlayer` the headless render uses, at draft
 quality while playing and preview/final when paused. Transport, SMPTE clock,
 markers, cue dots, the dolly curve, the score and every stem as lanes, the
 camera and look values at the playhead (ƒ = driven by a function of t), look
-sliders that override `lookAt` live (copy them back into the film as JSON),
+sliders that multiply `lookAt` live (saved as the film's `look` edit),
 and per-stem levels at the playhead. State lives in the URL hash.
 
 The **Mixer** tab: per track mute, solo, fader and take, plus the reverb
@@ -116,10 +136,25 @@ return through gains and a live copy of the master chain. A take re-renders
 that track's stem offline; the whole mix re-renders offline a moment after
 any change (the Score lane, the meters and "Download WAV" are that mix). A/B
 flips between the film's own mix and the mixer's; "Copy mix as JSON" gives
-the faders, reverb and takes to paste back into the film. The mixer's state is
-kept per film in the browser (localStorage).
+the faders, reverb and takes. The mixer's state is the film's `mix` edit.
+
+Since round 3 the studio is the owner's editor (`docs/studio-guide.md`): the
+**Look** sliders, the **Shots** tab (the shot list per format; the selected
+shot's frame by sliders or by dragging the picture, which raycasts the screen
+plane so the point under the pointer stays under it; live motion and set
+readouts), the timeline's **Shots** lane (drag a cut to retime), the **Card**
+tab and the **Render** tab all change one draft of the edits (`studio/store.ts`,
+undo/redo, Save → `PUT /__studio/edits`). The player draws a proxy of the
+current film, rebuilt from the draft on every change. Render jobs
+(`tools/lib/jobs.ts`: card, score, draft, review, finals) run this repo's npm
+scripts on the dev server's machine and use what is saved; deliveries play in
+the tab.
 
 ## 6. Render and deliver
+
+`--draft` renders preview quality at half size into `out/<film>/<format>-draft/`
+and `encode --preset draft` makes its MP4: a quick look that never overwrites
+the finals.
 
 `tools/render.ts` opens `render.html` headless, renders each frame, reads it
 back and writes a PNG (resumable by range). `tools/encode.ts` makes the

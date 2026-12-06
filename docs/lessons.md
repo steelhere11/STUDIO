@@ -23,9 +23,11 @@ something we measured or learned the hard way.
 
 ## Waiting for a ruling (drafts in the films)
 
-- End card slogan: same message as «Cobra sin perseguir a nadie.» (rejected wording), new words. Drafts for the owner to pick from or reject (none promises a feature the app may not have): «Cobrar ya no es perseguir.» · «Menos perseguir, más jugar.» · «Tú entrena. Las cuotas, al día.» · «Nadie atrasado.» (the film's own last words, from the app) · «Cobra tranquilo.»
-- The URL «klubu.app» on the card (`projects/hashmrk/cards/end.html`): no ruling yet.
-- Film length: pago is now **18.5 s** (was 16 s) to show the receipt and the after-state; pacing; night look vs day look; 24 fps.
+- End card slogan: same message as «Cobra sin perseguir a nadie.» (rejected wording), new words. Round 3 ships **«Tú entrena. Las cuotas, al día.»** as the default (the owner's note form left the pick blank); the others stay one click away in the studio's Card tab: «Cobrar ya no es perseguir.» · «Menos perseguir, más jugar.» · «Nadie atrasado.» (the film's own last words, from the app) · «Cobra tranquilo.» (None promises a feature the app may not have.)
+- The URL «klubu.app» on the card: kept by default, no ruling (the Card tab can drop it).
+- Film length: pago is **18.5 s**; round 3 moved black to 15.4 s and the card to 15.95 s so the answer holds longer. Pacing; night look vs day look; 24 fps.
+- Round 3's picture: calmer (a shot list: holds and cuts, one ride with the receipt, one slow read down it); the opening macro now holds the whole «Atrasado $850» (subpixels still visible, finer than round 2's); the end is a close-up of «Pendiente $3,425 · ✓ Nadie atrasado» (16:9) and the macro of the same in 9:16; the hero's medium shot and round 2's tight ending macro were dropped.
+- Round 3's sound (calm takes) against round 2's (`mix-round2.json`, same cut): sent as an A/B.
 - Round 2's cut of pago: the camera never leaves the screen; the receipt read in two framings (16:9) or whole (9:16); «Listo» then the after-state (her R-0113 row, Pendiente $3,425, Atrasados 0); the ending macro on «✓ Nadie atrasado» answering the opening's red «Atrasado».
 - Round 2's sound: heard by the owner (too high, too dramatic, see rulings). Whether they compared the A/B files (round 1's voices vs round 2's on the same cut) is not known yet.
 - Whether to show the button's busy spinner before the receipt (the set answers instantly; hold the route to film it).
@@ -39,6 +41,14 @@ something we measured or learned the hard way.
 - HASHMRK refuses to tick a charge before an amount: type first, then tick. While the amount field is focused it shows the raw «850»; it formats to «$850.00» on blur (the tick blurs it).
 - The «Pago registrado» receipt only appears when the flow starts from Finanzas (a cold link to the form returns to Inicio).
 - `layout.json` keeps `name` (where an element was first seen) and `name.rest` (where it was last seen: a rising sheet at rest). Text probes by regex can match later screens (`/^Atrasado/` also matches «Atrasados»): aim at `name`, not `name.rest`, for anything that changes.
+
+### Motion (round 3)
+- Round 3's pago: 16:9 mean 0.05 frame widths/s (round 2: 0.83), fastest re-framing 0.95 (3.7), moving 12% of the time (77%), 6 cuts, macro creep 0.01; 9:16 mean 0.04, fastest 0.63, moving 14%, 4 cuts. Coverage unchanged: 97% screen, no frame over 5% set. Got there with a shot list: cut where the app cuts (bloom, player step, form) and on the September tick; ride the receipt up (1 s, smoother) and read down it (1.1 s); the app's own motion (the bloom, the receipt rising, the sheet dropping) plays in still frames.
+- A cut between two near-identical framings is a jump cut and reads as a jerk: `motion` flags it as a fast move (5.6 fw/s when 9:16's «Monto» and form framings were both "the whole screen"). Make the two framings clearly different (9:16 «Monto» became a close crop) or glide between them.
+- `motion` takes cuts from the shot list (a shot with no glide), not from a speed threshold: at an app cut a small camera jump is invisible in the new screen.
+- In portrait, `fit` stops most medium boxes at "the whole screen" (target at the screen's centre, 750–850 pt away): those poses are all the same frame. Crop narrower than the screen's width to get a real close-up.
+- A whole form in one 9:16 frame needs a longer lens (55 mm) and a higher camera (66°): at 42 mm and 64° the near rows' ends ran off both edges.
+- The end: a macro on «✓ Nadie atrasado» alone sliced the hero's big «$3,425» in half at the frame's top; holding both (Pendiente $3,425 and the line) reads as the answer. A 0.95 s medium shot of the hero before it said the same thing: dropped.
 
 ### Motion (round 2 review)
 - `npm run motion` measures how fast the picture moves (frame widths per second, from nine screen points projected a frame apart). Round 2's pago 16:9: mean 0.83, p90 1.49, moving 77% of the time, 9 moves (the camera cut at the player step counts as one and reads as a 41 fw/s spike); 9:16 mean 0.91. The hero loop: 0.015, never visibly moving, and nobody complained about it.
@@ -63,6 +73,10 @@ something we measured or learned the hard way.
 - Bezel specular must be tight (power ~140, ×0.08) or the phone gets a white outline in wides.
 
 ### Score
+- Round 3 (calm takes): −16.1 LUFS, −1.8 dBTP, centroid 845 Hz (round 2: 2.3 kHz), phone-band loss 3.0 LU (round 2: 1.4; round 1: 5.3), side −11 dB / correlation 0.52, every cue and marker led by its own event. What it took: pads voiced D2–A3 and D3–D4 behind a 12 dB/oct high-pass at ~200 Hz (their fundamentals thin out, their harmonics — where phones play — stay, the ear still hears the low notes), a nearly saw-like wave (tilt 1.0–1.05) under a ~1.3–2.4 kHz low-pass, the bed's fader −18 so events lead, a faint D1 (0.04) and a softer thump for the floor. The first calm pass (no high-pass, brighter-free) went to a 323 Hz centroid and 7.6 LU phone loss: "lower" by pitch, not by mud.
+- Soft clicks: low bodies (560–820 Hz), the edge's band-pass at 2.6 kHz (round 2: 5.2) at a third of its level; still lead every tap by 7–12 dB.
+- The master's static gain + true-peak limiter left masters 0.4–0.9 LU short when transients hit the ceiling: `master()` now gives back what the limiter took (up to twice) and lands within 0.15 LU.
+- An A/B must be on the same cut: `mix-round2.json` (round 2's takes, faders, sends and 5.5 s room) renders round 2's sound on round 3's picture; it measures as round 2 did (centroid 2.34 kHz, phone loss 1.4 LU).
 - Measure for the owner's ear, not only for phones (round 2 review): the phone-band numbers improved (loss 5.3 → 1.6 LU) by moving the score up an octave and adding highs, and the owner heard it as high-pitched and dramatic. Keep the centroid near 1 kHz and win phone translation with harmonics in 200–800 Hz; keep "drama" (risers, swells, long tails, bells) to the one moment that earns it, if any.
 - Product sounds can ship quiet: HASHMRK's accents peak at −28 dBFS, so round 1's D5 «pago registrado» played ~22 dB under everything (its stem peaked at −36 dBFS). Set a sample's level with `play(..., { peak: -6 })`, and read the stems' peaks in `npm run listen`.
 - Judge translation by the phone band: `npm run listen` measures loudness through HP 280 Hz + LP 12 kHz. Round 1 lost 5.3 LU there (a 37 Hz bed and a dull 760 Hz centroid); round 2 loses 1.6 LU (bed voiced D2–A3 and brighter, swell an octave up, a quiet shimmer), centroid ~2.3 kHz.
@@ -73,6 +87,10 @@ something we measured or learned the hard way.
 - Master with one static gain plus a true-peak limiter only if needed (not dynamic loudnorm): the mix keeps its shape and lands on target (−16.0 LUFS, −1.5 dBTP measured).
 
 ### Tools
+- The studio edits through one store (draft, undo, Save → edits.json) and a film rebuilt from it on every change; sliders and drags must not re-render the panel they live in (the input dies mid-drag): value changes update in place, structural ones redraw.
+- Render jobs from the studio: one at a time, npm scripts on the dev server's machine (`shell` on Windows for npm.cmd), progress read from the render's "(n/total)" lines.
+- Two software renders in parallel on 4 vCPU: each uses ~1.1 cores, so two run at full speed side by side (~4.5 s/frame each): 16:9 and 9:16 finals together in ~35 min.
+- Render from a snapshot (`git worktree` with `out` and `node_modules` linked) while you keep working: nothing you edit reaches the frames.
 - A long render must not share a dev server that reloads: an edit to film.ts while frames rendered reloaded the page and the render died at frame 75 (`window.__render` undefined). Render sessions now start Vite with `hmr: false, watch: null`; resume a failed render with `--from N`.
 - The set repeats: round 2's recapture gave frames 0–232 byte-identical to round 1's (only frames after the new «Listo» cue differ).
 - ffmpeg drawtext: a `%` in label text must be avoided (or written as `%%{...}` expansion); `\%` fails and the label silently disappears.
