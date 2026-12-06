@@ -36,6 +36,7 @@ something we measured or learned the hard way.
 ## Lessons
 
 ### The set (real app, demo data)
+- A server-rendered page (the family's receipt, `apps/web`) can't be fed by Playwright routes: run the real Next app with its Supabase URL pointed at a local stub that answers each PostgREST read from fixtures and refuses (and logs) everything else. Build the fixtures by replaying the product's own action on the native set's data, so ids, folios and balances agree with the coach's screens. Google Fonts at compile time: `NEXT_FONT_GOOGLE_MOCKED_RESPONSES` with the exact URLs Next builds, served from the product's own font files. `next dev` writes `AGENTS.md` when it sees a coding agent's env vars and shows an upgrade badge unless `CI=1`: strip both.
 - Playwright's clock must be **installed and paused** before the page loads, and stepped with the set's `run()` (which waits for the network and fonts after each slice). Anything else drifts and frames stop repeating.
 - The web app's screen changes are **cuts** (no push animation on web). Let the camera move across a cut so it reads as one shot.
 - HASHMRK refuses to tick a charge before an amount: type first, then tick. While the amount field is focused it shows the raw «850»; it formats to «$850.00» on blur (the tick blurs it).

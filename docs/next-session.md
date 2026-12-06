@@ -55,7 +55,9 @@ Iterate with `npm run sheet -- --film <id> --every 0.5 [--format 9:16]`, `npm ru
 
 ## The family's receipt
 
-(Filled in at the end of round 3.)
+The set works (round 3, `projects/hashmrk/set/receipt/`, `npm run hashmrk:receipt`): the real `apps/web` receipt page (`/receipts/film0013token`) in `next dev`, its Supabase pointed at a local stub that answers the page's five reads from fixtures built by replaying the coach's record-payment on the native set's DEMO data (R-0113, Sofía, $850.00, Transferencia, Cuota de septiembre), Google Fonts answered from the product's own font files, the clock frozen, night theme, 393 pt at 3×. Two runs give byte-identical PNGs; nothing in flag-manager is edited (it writes the usual gitignored `apps/web/.next`). Screenshots: `scratch/receipt/` (regenerate with the command). The page is 393 × 961 pt (109 pt below the first screen).
+
+Left: a capture script (the page is static once loaded: one frame, or a scroll as a function of t), the PDF route (not answered yet), and the owner's call on where it goes. Differences to know: the web receipt uses the web app's older card style, not the native kit's night cards; its header says «Hashmark» (hardcoded in the product); no club logo in DEMO.
 
 ## How to work
 

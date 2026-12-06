@@ -17,7 +17,8 @@
     "coverage": "tsx tools/coverage.ts",
     "listen": "tsx tools/listen.ts",
     "check": "tsx tools/check.ts",
-    "motion": "tsx tools/motion.ts"
+    "motion": "tsx tools/motion.ts",
+    "hashmrk:receipt": "tsx projects/hashmrk/set/receipt/open.ts"
   },
   "dependencies": {
     "three": "^0.187.0"
