@@ -78,6 +78,7 @@ let playStart = { t: 0, clock: 0 };
 let busy = false;
 let dirty = true;
 let lastMs = 0;
+let lastReadout = 0;
 
 function saveHash() {
   const h = new URLSearchParams({ film: state.filmId, t: state.t.toFixed(3), format: state.format, q: state.quality, res: String(state.res) });
@@ -92,6 +93,7 @@ function saveHash() {
 function rebuild() {
   film = realize(exp, store.draft, { mix: false });
   dirty = true;
+  touchTimeline();
 }
 
 function rebuildSaved() {
@@ -171,6 +173,10 @@ async function boot() {
       });
     };
   }
+  // Load the playback proxies up front (a few MB): the first play is as smooth as the next.
+  void player.frames?.warm((done, total) => {
+    if (done === total || done % 10 === 0) $('vpInfo').dataset.loading = done === total ? '' : `loading playback frames ${done}/${total}`;
+  });
   $('fpsLabel').textContent = String(film.fps);
   $('frameTotal').textContent = String(frameCount(film));
   document.title = `studio · ${film.title}`;
@@ -197,6 +203,7 @@ async function boot() {
       },
       changed: () => {
         peaksCache.clear();
+        touchTimeline();
         dirty = true;
       },
       initial: store.saved.mix,
@@ -221,6 +228,7 @@ async function renderScore() {
   // Stems at the code's faders, sends and tone (the mixer plays those live); takes and the room shape need a render.
   Object.assign(audio, await renderScoreBuffers(film, { stems: true, only: stems, mix: { takes: o.takes ?? {}, room: o.room } }));
   peaksCache.clear();
+  touchTimeline();
   dirty = true; // the meters read the stems: refresh them
   if (state.playing) {
     pause();
@@ -485,16 +493,34 @@ async function tick() {
     busy = true;
     const t0 = performance.now();
     try {
-      await player.renderAt(Math.min(state.t, film.duration - 1e-4));
+      // While playing: proxies, prefetched, never waiting on a frame (see FilmPlayer.renderAt).
+      await player.renderAt(Math.min(state.t, film.duration - 1e-4), state.playing ? { live: true, onLate: () => (dirty = true) } : {});
     } catch (err) {
       console.error(err);
     }
     lastMs = performance.now() - t0;
     busy = false;
-    updateReadouts();
+    // The readouts rebuild a few hundred DOM nodes: while playing, a few times a second is plenty.
+    const nowMs = performance.now();
+    if (!state.playing || nowMs - lastReadout > 200) {
+      lastReadout = nowMs;
+      updateReadouts();
+    } else {
+      updateClock();
+      if (!$('paneMixer').hidden) mixer?.meters(rmsDb);
+    }
   }
   drawTimeline();
   requestAnimationFrame(tick);
+}
+
+/** The clock alone (every frame while playing). */
+function updateClock() {
+  const f = frameAt(film, state.t);
+  const s = Math.floor(f / film.fps);
+  const pad = (n: number) => String(n).padStart(2, '0');
+  $('tc').textContent = `${pad(Math.floor(s / 3600))}:${pad(Math.floor(s / 60) % 60)}:${pad(s % 60)}:${pad(f % film.fps)}`;
+  $('frameNo').textContent = String(f);
 }
 
 function updateReadouts() {
@@ -525,7 +551,12 @@ function wireTabs() {
       /* no storage here */
     }
   };
-  for (const b of buttons) b.onclick = () => show(b.dataset.pane!);
+  for (const b of buttons)
+    b.onclick = () => {
+      show(b.dataset.pane!);
+      // The tab now on screen catches up (only the visible one is kept current).
+      if (player) updateInspector();
+    };
   let remembered: string | null = null;
   try {
     remembered = localStorage.getItem('studio.tab');
@@ -579,6 +610,9 @@ function kv(label: string, value: string, f = true) {
 }
 
 function updateInspector() {
+  // Only the tab on screen is kept up to date.
+  if (!$('paneMixer').hidden) mixer?.meters(rmsDb);
+  if ($('inspector').hidden) return;
   const t = state.t;
   const { width, height } = player.size;
   const shot = film.shotAt(t, width / height);
@@ -608,7 +642,6 @@ function updateInspector() {
     kv('Fade', look.fade.toFixed(2)) +
     kv('Set', (look.set ?? 1).toFixed(2)) +
     kv('Output', `${width}×${height} · ${film.fps} fps`, false);
-  mixer?.meters(rmsDb);
 }
 
 function rmsDb(buf: AudioBuffer | undefined, t: number): number {
@@ -680,6 +713,7 @@ function wireTimeline() {
   };
   window.addEventListener('resize', () => {
     peaksCache.clear();
+    touchTimeline();
     drawTimeline();
   });
 }
@@ -703,6 +737,19 @@ function peaks(id: string, buf: AudioBuffer, cols: number): Float32Array {
   return p;
 }
 
+/**
+ * The timeline is drawn in two layers: its lanes (markers, cues, shots, the
+ * dolly, the score and every stem: thousands of marks) into an offscreen
+ * canvas, only when what they show changes, and, every frame, that layer
+ * plus the playhead. Redrawing the lanes on every frame of playback cost
+ * more than the picture.
+ */
+let tlLayer: HTMLCanvasElement | null = null;
+let tlKey = '';
+/** Bumped whenever what the lanes show changes (the film, the audio, the mix). */
+let tlVersion = 0;
+const touchTimeline = () => void tlVersion++;
+
 function drawTimeline() {
   if (!film) return;
   const cv = $<HTMLCanvasElement>('tl');
@@ -713,9 +760,35 @@ function drawTimeline() {
     cv.width = Math.round(W * dpr);
     cv.height = Math.round(H * dpr);
   }
+  const key = [W, H, dpr, tlVersion, compare, shotsPanel?.selected ?? '', formatKey(), mixer?.audibleKey() ?? '', Object.keys(audio).length].join('|');
+  if (!tlLayer || key !== tlKey) {
+    tlLayer ??= document.createElement('canvas');
+    tlLayer.width = cv.width;
+    tlLayer.height = cv.height;
+    const lg = tlLayer.getContext('2d') as CanvasRenderingContext2D;
+    lg.setTransform(dpr, 0, 0, dpr, 0, 0);
+    lg.clearRect(0, 0, W, H);
+    drawTimelineLanes(lg, W, H);
+    tlKey = key;
+  }
   const g = cv.getContext('2d') as CanvasRenderingContext2D;
+  g.setTransform(1, 0, 0, 1, 0, 0);
+  g.clearRect(0, 0, cv.width, cv.height);
+  g.drawImage(tlLayer, 0, 0);
   g.setTransform(dpr, 0, 0, dpr, 0, 0);
-  g.clearRect(0, 0, W, H);
+  // Playhead.
+  const X = (t: number) => GUTTER + (t / film.duration) * (W - 16 - GUTTER);
+  const px = X(state.playing ? now() : state.t);
+  g.fillStyle = '#ff6a2b';
+  g.fillRect(px - 0.5, 0, 1.5, H);
+  g.beginPath();
+  g.moveTo(px - 5, 0);
+  g.lineTo(px + 5, 0);
+  g.lineTo(px, 7);
+  g.fill();
+}
+
+function drawTimelineLanes(g: CanvasRenderingContext2D, W: number, H: number) {
   const x0 = GUTTER;
   const x1 = W - 16;
   const X = (t: number) => x0 + (t / film.duration) * (x1 - x0);
@@ -850,16 +923,6 @@ function drawTimeline() {
     }
     y += row.h;
   }
-
-  // Playhead.
-  const px = X(state.playing ? now() : state.t);
-  g.fillStyle = '#ff6a2b';
-  g.fillRect(px - 0.5, 0, 1.5, H);
-  g.beginPath();
-  g.moveTo(px - 5, 0);
-  g.lineTo(px + 5, 0);
-  g.lineTo(px, 7);
-  g.fill();
 }
 
 boot().catch((err) => {

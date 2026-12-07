@@ -47,7 +47,8 @@ export const screenFrag = /* glsl */ `
   layout(location = 0) out highp vec4 fragColor;
   ${common}
   uniform sampler2D uUi;
-  uniform vec2 uUiSize;       // captured UI size, px
+  uniform vec2 uUiSize;       // the UI texture's size, px (the capture, or its half-size playback proxy)
+  uniform vec2 uGrid;         // the display's pixels (the capture's size): the subpixel grid
   uniform float uMask;        // subpixel mask strength (0–1)
   uniform float uGain;        // screen brightness (linear)
   uniform vec3 uLight;        // key light position (world)
@@ -67,9 +68,11 @@ export const screenFrag = /* glsl */ `
     float sd = sdRoundRect(p, uHalf, uRadius);
     float edge = 1.0 - smoothstep(-fwidth(sd), fwidth(sd), sd);
 
-    vec2 px = vUv * uUiSize;
+    vec2 px = vUv * uGrid;
     vec3 plain = texture(uUi, vUv).rgb;                              // filtered, linear
-    vec3 lit = texelFetch(uUi, ivec2(clamp(floor(px), vec2(0.0), uUiSize - 1.0)), 0).rgb;
+    // The display pixel's colour: the texel under it (the same pixel at full size; a proxy's covers 2 × 2).
+    vec2 tp = vUv * uUiSize;
+    vec3 lit = texelFetch(uUi, ivec2(clamp(floor(tp), vec2(0.0), uUiSize - 1.0)), 0).rgb;
 
     // How big one display pixel is on our film: mask only when it spans a few film pixels.
     float fw = max(fwidth(px.x), fwidth(px.y));

@@ -89,6 +89,11 @@ export class Mixer {
     return !tr || this.trackGain(tr) > 0;
   }
 
+  /** Which tracks are heard right now (mutes and solos): the timeline redraws its lanes when this changes. */
+  audibleKey(): string {
+    return this.tracks.map((tr) => (this.audible(tr.id) ? '1' : '0')).join('');
+  }
+
   hasChanges(): boolean {
     const s = this.state;
     return !!(Object.keys(s.tracks ?? {}).length || s.reverb !== undefined || Object.keys(s.takes ?? {}).length);

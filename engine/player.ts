@@ -102,11 +102,28 @@ export class FilmPlayer {
     return p;
   }
 
-  /** Everything needed for time t, loaded before the synchronous draw. */
-  async renderAt(t: number) {
+  /**
+   * Everything needed for time t, loaded before the synchronous draw.
+   *
+   * `live` (the studio while it plays): the UI comes from the half-size
+   * proxies, frames ahead are prefetched, and a frame that isn't loaded yet
+   * doesn't stop the picture: the latest loaded one stands in and `onLate`
+   * is called when the right one arrives. Renders never pass `live`.
+   */
+  async renderAt(t: number, opts: { live?: boolean; onLate?: () => void } = {}) {
     const film = this.film;
     const u = film.uiAt ? film.uiAt(t) : t;
-    if (this.frames) this.stage.setUi(await this.frames.texture(this.frames.fileAt(u)));
+    if (this.frames) {
+      if (opts.live) {
+        const kind = this.frames.hasProxies ? 'proxy' : 'full';
+        this.frames.prefetch(u, u + 1.5, kind);
+        const got = this.frames.live(u, kind);
+        if (got.texture) {
+          this.stage.setUi(got.texture);
+          if (!got.exact && got.pending) got.pending.then(() => opts.onLate?.()).catch(() => {});
+        } else if (got.pending) this.stage.setUi(await got.pending);
+      } else this.stage.setUi(await this.frames.texture(this.frames.fileAt(u)));
+    }
     const ov = film.overlayAt?.(t) ?? null;
     const overlay = ov && ov.opacity > 0 ? { texture: await this.overlay(ov.src), opacity: ov.opacity } : { texture: null, opacity: 0 };
     const { width, height } = this.size;

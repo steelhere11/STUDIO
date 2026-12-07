@@ -19,6 +19,7 @@ import { chromium, type Browser, type Page } from 'playwright';
 
 import { frameCount, type Cue, type Film } from '../core/film';
 import { loadFilmNode } from './lib/films';
+import { makeProxies } from './proxies';
 import { args, fmtTime } from './lib/session';
 
 export interface Rect {
@@ -55,6 +56,7 @@ export async function capture(id: string, opts: { to?: number } = {}) {
   const out = resolve(film.uiDir);
   mkdirSync(out, { recursive: true });
   for (const f of readdirSync(out)) if (f.endsWith('.png')) rmSync(join(out, f));
+  rmSync(join(out, 'proxy'), { recursive: true, force: true });
 
   const browser = await chromium.launch();
   const session = await script.open(browser, film);
@@ -123,6 +125,7 @@ export async function capture(id: string, opts: { to?: number } = {}) {
   writeFileSync(join(out, 'manifest.json'), JSON.stringify({ fps: film.fps, width, height, scale, frames: files }, null, 1));
   writeFileSync(join(filmDir, 'layout.json'), `${JSON.stringify(layout, null, 2)}\n`);
   console.log(`capture ${id}: ${files.length} frames, ${seen.size} unique → ${film.uiDir}; layout → projects/${project}/films/${name}/layout.json`);
+  console.log(`  ${await makeProxies(film.uiDir)} playback proxies → ${film.uiDir}/proxy`);
 }
 
 if (process.argv[1]?.endsWith('capture.ts')) {

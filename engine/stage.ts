@@ -96,6 +96,7 @@ export class Stage {
         ...shared,
         uUi: { value: placeholder },
         uUiSize: { value: new THREE.Vector2(W * spec.scale, H * spec.scale) },
+        uGrid: { value: new THREE.Vector2(W * spec.scale, H * spec.scale) },
         uMask: { value: 1 },
         uGain: { value: 1 },
         uHalf: { value: new THREE.Vector2(W / 2, H / 2) },
