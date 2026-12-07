@@ -1,6 +1,6 @@
 {
   "out": "out/hashmrk/landing",
-  "about": "The landing page's media (round 4b): two showcases (the desk, the payment) in 21:9 (short wide windows), 16:9 and 4:5 (phones), played one at a time in a reel; two hero loops (the desk, the phone) in 16:9 and 4:5. Muted, MP4 H.264 + WebM VP9, AVIF/WebP/JPEG posters.",
+  "about": "The landing page's media (round 5): two showcases (the desk, the payment) in 21:9 (short wide windows), 16:9 and 4:5 (phones), played one at a time in a reel, at the page's pace (10 s and 9.5 s) with a studio softbox in the glass; two hero loops (the desk, the phone) in 16:9 and 4:5. Muted, MP4 H.264 + WebM VP9, AVIF/WebP/JPEG posters.",
   "films": [
     {
       "film": "hashmrk/escritorio",
@@ -10,7 +10,7 @@
       "budget": 3200,
       "slot": "Showcase · short wide windows (a laptop's browser)",
       "title": "Escritorio (the desk), 21:9",
-      "note": "The same 17 s, framed wide: it fills a laptop's short window whole."
+      "note": "The same 10 s, framed wide: it fills a laptop's short window whole."
     },
     {
       "film": "hashmrk/escritorio",
@@ -20,7 +20,7 @@
       "budget": 2500,
       "slot": "Showcase · computers",
       "title": "Escritorio (the desk)",
-      "note": "17 s, no cut: the camera glides from part to part of the desk and drifts as it holds: Inicio, Cobranza, a dolly into «70% Recibido $9,775.00» and straight back out, Asistencia, Esta semana, back to Inicio."
+      "note": "10 s, seamless: quick glides from part to part of the desk and drifting holds: Inicio, Cobranza, a dolly into «70% Recibido $9,775.00», a dissolve to Asistencia, Esta semana, back to Inicio. A softbox slides over the glass."
     },
     {
       "film": "hashmrk/escritorio",
@@ -30,7 +30,7 @@
       "budget": 1800,
       "slot": "Showcase · phones",
       "title": "Escritorio (the desk), 4:5",
-      "note": "The same 17 s in a phone's frame, one column of the desk at a time."
+      "note": "The same 10 s in a phone's frame, one column of the desk at a time."
     },
     {
       "film": "hashmrk/pago-loop",
@@ -40,7 +40,7 @@
       "budget": 3200,
       "slot": "Showcase · short wide windows",
       "title": "Registrar un pago, 21:9",
-      "note": "The same 14.8 s story, framed wide."
+      "note": "The same 9.5 s story, framed wide."
     },
     {
       "film": "hashmrk/pago-loop",
@@ -50,7 +50,7 @@
       "budget": 2500,
       "slot": "Showcase · computers",
       "title": "Registrar un pago (the phone)",
-      "note": "14.8 s, the payment story: «Atrasado $850» → Sofía, 850, Septiembre, Transferencia → «Pago registrado» → «Pendiente $3,425 · ✓ Nadie atrasado»; wraps on a cut back to the start."
+      "note": "9.5 s, the payment story at the page's pace: «Atrasado $850» → Sofía, 850, Septiembre, Transferencia → «Pago registrado» → «Pendiente $3,425 · ✓ Nadie atrasado»; wraps on a cut back to the start. The app's own motion plays at its real speed; the holds are shorter. A softbox slides over the glass."
     },
     {
       "film": "hashmrk/pago-loop",
@@ -60,7 +60,7 @@
       "budget": 1800,
       "slot": "Showcase · phones and beside the desk",
       "title": "Registrar un pago, 4:5",
-      "note": "The same story, framed for a narrow frame (the whole form, the whole receipt)."
+      "note": "The same 9.5 s story, framed for a narrow frame (the whole form, the whole receipt)."
     },
     {
       "film": "hashmrk/escritorio-hero",
