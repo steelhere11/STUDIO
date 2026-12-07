@@ -26,6 +26,7 @@ import { defaultLook, type Cue, type Film, type Look } from '../../../../core/fi
 import type { Roi } from '../../../../engine/framing';
 import { shotList, type Framed, type Framing } from '../../../../engine/shots';
 import { SCREEN, UI_DIR, beats as B, layout, targets } from './beats';
+import { drawEndCard } from '../../cards/end-canvas';
 import { makeScore } from './score';
 
 const fps = 24;
@@ -252,6 +253,6 @@ export default function pago(edits: FilmEdits = {}): Film {
     overlayAt,
     score,
     camera,
-    card: { html: 'projects/hashmrk/cards/end.html', out: 'out/hashmrk/pago/cards/end-{aspect}.png', query: card, defaults: CARD, drafts: DRAFTS },
+    card: { html: 'projects/hashmrk/cards/end.html', out: 'out/hashmrk/pago/cards/end-{aspect}.png', query: card, defaults: CARD, drafts: DRAFTS, draw: drawEndCard },
   };
 }

@@ -7,15 +7,19 @@
  * here is the same code the headless render runs (engine/player.ts), at a
  * lower quality.
  */
+import * as THREE from 'three';
+
 import { formatOf, realize, type FilmExport, type FormatKey, type LookEdits } from '../core/edits';
 import { formats, frameAt, frameCount, type Film, type FormatName } from '../core/film';
 import { renderScoreBuffers } from '../engine/audio/score-engine';
-import { filmIds, loadEdits, loadFilmExport } from '../engine/films';
+import { filmIds, loadFilmExport } from '../engine/films';
+import { loadFilmEdits, savedWhere } from './persist';
+import { assetUrl, HOSTED } from '../engine/assets';
 import { FilmPlayer } from '../engine/player';
 import { QUALITY } from '../engine/post';
 import { Stage } from '../engine/stage';
 import { Mixer } from './mixer';
-import { CardPanel, JobsClient, RenderPanel, ShotsPanel, type StudioCtx } from './panels';
+import { CardPanel, HostedRenderPanel, JobsClient, RenderPanel, ShotsPanel, type StudioCtx } from './panels';
 import { EditsStore } from './store';
 
 const $ = <T extends HTMLElement>(id: string) => document.getElementById(id) as T;
@@ -24,8 +28,10 @@ const $ = <T extends HTMLElement>(id: string) => document.getElementById(id) as 
 
 const hash = new URLSearchParams(location.hash.slice(1));
 const state = {
-  filmId: hash.get('film') ?? filmIds[0],
-  t: Number(hash.get('t') ?? 0),
+  // The film being worked on opens first (the hero loop sorts ahead of it).
+  filmId: hash.get('film') ?? filmIds.find((id) => id === 'hashmrk/pago') ?? filmIds[0],
+  // Without a time in the address, open on the opening macro (frame 0 is black: the film fades in).
+  t: Number(hash.get('t') ?? 1.5),
   format: (hash.get('format') ?? '16:9') as FormatName,
   quality: (hash.get('q') ?? 'preview') as keyof typeof QUALITY,
   res: Number(hash.get('res') ?? 0.5),
@@ -75,7 +81,11 @@ let lastMs = 0;
 
 function saveHash() {
   const h = new URLSearchParams({ film: state.filmId, t: state.t.toFixed(3), format: state.format, q: state.quality, res: String(state.res) });
-  history.replaceState(null, '', `#${h}`);
+  try {
+    history.replaceState(null, '', `#${h}`);
+  } catch {
+    /* a sandboxed page may not own its address */
+  }
 }
 
 /** The film from its export and the draft edits (the mix stays the code's: the mixer plays the edited mix live). */
@@ -130,16 +140,37 @@ async function boot() {
   };
 
   exp = await loadFilmExport(state.filmId);
-  store = new EditsStore(state.filmId, await loadEdits(state.filmId));
+  store = new EditsStore(state.filmId, await loadFilmEdits(state.filmId));
   rebuild();
   rebuildSaved();
   scoreCamera = JSON.stringify(store.draft.camera ?? {});
   const fmt = formats[state.format];
+  if (!webglWorks()) {
+    $('viewport').insertAdjacentHTML(
+      'beforeend',
+      `<div class="no-gl"><b>The picture needs WebGL, and this browser has it turned off here.</b><br>Open the studio in Chrome or Edge on your computer. If it's already Chrome: Settings → System → turn on "Use graphics acceleration when available", then reload.</div>`,
+    );
+    throw new Error('no WebGL');
+  }
   player = await FilmPlayer.create($<HTMLCanvasElement>('canvas'), wrapped, {
     width: Math.round(fmt.width * state.res),
     height: Math.round(fmt.height * state.res),
     quality: QUALITY[state.quality],
   });
+  if (HOSTED) {
+    // No tool can render the card here: draw it live from the film's words (the same layout as its HTML).
+    player.cardSource = (src, size) => {
+      const card = film.card;
+      if (!card?.draw || !src.includes(card.out.split('{aspect}')[0])) return null;
+      return card.draw(size.width, size.height, card.query ?? {}, assetUrl).then((cv) => {
+        const tex = new THREE.CanvasTexture(cv);
+        tex.colorSpace = THREE.NoColorSpace;
+        tex.minFilter = THREE.LinearFilter;
+        tex.generateMipmaps = false;
+        return tex as THREE.Texture;
+      });
+    };
+  }
   $('fpsLabel').textContent = String(film.fps);
   $('frameTotal').textContent = String(frameCount(film));
   document.title = `studio · ${film.title}`;
@@ -245,7 +276,13 @@ function wireEditing() {
   shotsPanel.wireViewport($<HTMLCanvasElement>('canvas'), () => !$('paneShots').hidden);
   cardPanel = new CardPanel(ctx, jobs);
   cardPanel.mount($('paneCard'));
-  new RenderPanel(ctx, jobs).mount($('paneRender'));
+  if (HOSTED) {
+    void fetch(assetUrl('deliveries.json'))
+      .then((r) => (r.ok ? r.json() : []))
+      .catch(() => [])
+      .then((list) => new HostedRenderPanel(ctx, list, () => savedWhere).mount($('paneRender')));
+    setStatus(`changes save to ${savedWhere}`);
+  } else new RenderPanel(ctx, jobs).mount($('paneRender'));
 
   store.onChange((why, key) => {
     rebuild();
@@ -297,6 +334,14 @@ function wireEditing() {
     if (store.dirty) e.preventDefault();
   });
   updateSaveUi();
+}
+
+function webglWorks(): boolean {
+  try {
+    return !!document.createElement('canvas').getContext('webgl2');
+  } catch {
+    return false;
+  }
 }
 
 /** The gain that brings a buffer's peak to -1 dBFS. */
@@ -474,10 +519,20 @@ function wireTabs() {
       b.classList.toggle('on', b.dataset.pane === pane);
       $(b.dataset.pane!).hidden = b.dataset.pane !== pane;
     }
-    localStorage.setItem('studio.tab', pane);
+    try {
+      localStorage.setItem('studio.tab', pane);
+    } catch {
+      /* no storage here */
+    }
   };
   for (const b of buttons) b.onclick = () => show(b.dataset.pane!);
-  const want = hash.get('tab') ?? localStorage.getItem('studio.tab') ?? 'inspector';
+  let remembered: string | null = null;
+  try {
+    remembered = localStorage.getItem('studio.tab');
+  } catch {
+    /* no storage here */
+  }
+  const want = hash.get('tab') ?? remembered ?? 'inspector';
   show(buttons.some((b) => b.dataset.pane === want) ? want : 'inspector');
 }
 
@@ -809,5 +864,6 @@ function drawTimeline() {
 
 boot().catch((err) => {
   console.error(err);
+  if (String(err?.message) === 'no WebGL') return;
   document.body.insertAdjacentHTML('beforeend', `<pre style="position:fixed;inset:auto 0 0 0;color:#f66;padding:12px">${String(err?.stack ?? err)}</pre>`);
 });

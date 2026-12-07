@@ -7,7 +7,32 @@ render it. Everything you change is saved next to the film, in
 `projects/hashmrk/films/pago/edits.json`). The renders, the checks and the
 next round of work all read that file, so your changes stay.
 
-## Set up once (Windows)
+There are two ways to use it.
+
+## 1. In the browser, nothing to install
+
+Open **<https://claude.ai/artifact/2qvSQFpn9wwnB3ufbeLced>** (your private
+page; "Studio · HASHMRK films" in your artifacts). It is the same studio:
+every tab below works, the picture and the sound are computed in your browser.
+What differs:
+
+- **Save** keeps your changes in the page itself (its database), where Claude
+  reads them. Tell Claude "render my studio edits": it copies them into the
+  film's `edits.json`, renders, and the new review copies show up in the
+  Render tab.
+- **Rendering** isn't done in the browser; the Render tab says so and plays
+  the review copies delivered with the page.
+- The end card is drawn live as you type (the finals render it from the same
+  layout).
+- It needs WebGL: Chrome or Edge with graphics acceleration on (the page says
+  so if it's off). A wide window works best; it also stacks on a narrow one.
+
+## 2. On your computer, with renders
+
+Everything above, plus renders on the ZBook's graphics card, and Save writes
+`edits.json` straight into your copy of the repo.
+
+### Set up once (Windows)
 
 1. Install three things (each once):
    - **Git for Windows**: <https://git-scm.com/download/win> (or GitHub Desktop: <https://desktop.github.com>).
@@ -36,7 +61,7 @@ next round of work all read that file, so your changes stay.
    npx playwright install chromium
    ```
 
-## Start it
+### Start it
 
 In the `STUDIO` folder:
 

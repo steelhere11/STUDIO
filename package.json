@@ -18,7 +18,8 @@
     "listen": "tsx tools/listen.ts",
     "check": "tsx tools/check.ts",
     "motion": "tsx tools/motion.ts",
-    "hashmrk:receipt": "tsx projects/hashmrk/set/receipt/open.ts"
+    "hashmrk:receipt": "tsx projects/hashmrk/set/receipt/open.ts",
+    "studio:hosted": "vite build --mode hosted"
   },
   "dependencies": {
     "three": "^0.187.0"

@@ -148,6 +148,8 @@ export interface CardSpec {
   defaults?: Record<string, string>;
   /** Wordings to pick from (drafts waiting for the owner's ruling). */
   drafts?: string[];
+  /** Draws the card live on a canvas (the hosted studio, which can't run `npm run card`). Browser only. */
+  draw?: (width: number, height: number, query: Record<string, string>, asset: (path: string) => string) => Promise<HTMLCanvasElement>;
 }
 
 export const frameCount = (film: Pick<Film, 'fps' | 'duration'>) => Math.round(film.fps * film.duration);

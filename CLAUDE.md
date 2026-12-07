@@ -16,7 +16,8 @@ rulings and what we learned; add to it).
 - `tools/` — Node CLIs: `capture` (UI frames from the real app), `score` (mix, stems, master), `listen` (the listening report), `coverage` (screen vs set per frame), `motion` (camera motion vs the targets), `sheet` (contact sheet), `card` (HTML cards → PNG, `--film` for a film's own card), `render` (frames → PNG sequence), `encode` (deliverables), `film` (all of it), `check` (types, framing, motion, determinism).
 - `projects/<project>/` — everything project-specific: `set/` (how to run the real app with demo data), `films/<film>/` (film.ts, beats.ts, score.ts, layout.json, `ui/` — the captured UI frames, in git — and the owner's `edits.json`), `cards/`, `brand/`, `sounds/` (with credits).
 - `out/` — generated (gitignored): `out/<project>/<film>/{audio,cards,<format>/frames,deliver}`.
-- `docs/studio-guide.md` — the owner's guide to editing films in the studio (Windows setup, every tab, saving).
+- `docs/studio-guide.md` — the owner's guide to editing films in the studio (the hosted page and the local setup, every tab, saving).
+- The **hosted studio**: `npm run studio:hosted` builds `dist-hosted/` (`tools/lib/hosted.ts` copies the captures, sounds, brand files and review copies; `engine/assets.ts` makes every fetch relative; `studio/persist.ts` saves edits to the page's database). It is published as the owner's claude.ai page; its slug, and how to read their saved edits, are in `docs/next-session.md`.
 
 ## Rules
 

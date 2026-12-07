@@ -11,7 +11,8 @@ import type { Film } from '../core/film';
 import { coverage } from '../engine/framing';
 import { missedTargets, motionStats, TARGETS } from '../engine/motion';
 import { placeCamera } from '../engine/stage';
-import type { EditsStore } from './store';
+import { HOSTED } from '../engine/assets';
+import { prune, type EditsStore } from './store';
 
 export interface StudioCtx {
   store: EditsStore;
@@ -398,8 +399,12 @@ export class CardPanel {
       ${drafts.length ? `<div class="cd-drafts">${drafts.map((x) => `<button class="chip${x === q.line ? ' on' : ''}" data-v="${esc(x)}">${esc(x)}</button>`).join('')}</div>` : ''}
       <label class="field"><span>Web address</span><input class="cd-url" type="text" value="${esc(q.url ?? '')}" placeholder="(none)"></label>
       <label class="check"><input class="cd-nourl" type="checkbox"${q.url ? '' : ' checked'}> no web address on the card</label>
-      <button class="btn cd-render">Save and render the card</button>
-      <div class="note cd-note">The card's picture is rendered from <span class="mono">${esc(card.html)}</span> with these words. The film shows it at the end (seek to the HASHMRK marker). Spanish, as the app speaks: accents (á, í, ñ) are fine.</div>`;
+      <button class="btn cd-render">${HOSTED ? 'Save the card' : 'Save and render the card'}</button>
+      <div class="note cd-note">${
+        HOSTED
+          ? 'The card in the picture follows these words as you type (seek to the HASHMRK marker at the end). The finals render it from the same layout.'
+          : `The card's picture is rendered from <span class="mono">${esc(card.html)}</span> with these words. The film shows it at the end (seek to the HASHMRK marker).`
+      } Spanish, as the app speaks: accents (á, í, ñ) are fine.</div>`;
     const line = el.querySelector('.cd-line') as HTMLInputElement;
     const url = el.querySelector('.cd-url') as HTMLInputElement;
     const nourl = el.querySelector('.cd-nourl') as HTMLInputElement;
@@ -409,7 +414,10 @@ export class CardPanel {
         if (dd.card.line === d.line) delete dd.card.line;
         if (dd.card.url === d.url) delete dd.card.url;
       }, key);
-    line.oninput = () => set({ line: line.value }, 'card.line');
+    line.oninput = () => {
+      set({ line: line.value }, 'card.line');
+      for (const c of el.querySelectorAll<HTMLElement>('.cd-drafts .chip')) c.classList.toggle('on', c.dataset.v === line.value);
+    };
     url.oninput = () => {
       nourl.checked = !url.value;
       set({ url: url.value }, 'card.url');
@@ -423,6 +431,10 @@ export class CardPanel {
       const note = el.querySelector('.cd-note') as HTMLElement;
       try {
         if (this.ctx.store.dirty) await this.ctx.store.save();
+        if (HOSTED) {
+          note.textContent = 'Saved.';
+          return;
+        }
         note.textContent = 'Rendering the card…';
         const job = await this.jobs.runToEnd('card', this.ctx.film().id, '16:9');
         note.textContent = job.status === 'done' ? 'Card rendered: seek to the end to see it.' : `The card did not render (${job.status}). See the Render tab's log.`;
@@ -577,5 +589,90 @@ export class RenderPanel {
     }
     const stop = el.querySelector('.rd-stop') as HTMLElement | null;
     if (stop && full) stop.onclick = () => void this.jobs.stop(full.id).then(() => this.refresh());
+  }
+}
+
+// ---------------------------------------------------------------- render (hosted)
+
+/** Copies of the film delivered with the hosted studio (written into the build by `npm run studio:hosted`). */
+interface Delivery {
+  name: string;
+  url: string;
+  bytes: number;
+  note?: string;
+}
+
+/**
+ * The Render tab of the hosted studio: no renderer behind the page, so it says
+ * how renders happen (Claude renders what you saved), gives the edits as JSON
+ * to copy or download, and plays the copies delivered with the page.
+ */
+export class HostedRenderPanel {
+  private el: HTMLElement | null = null;
+  constructor(
+    private ctx: StudioCtx,
+    private deliveries: Delivery[],
+    private where: () => string,
+  ) {}
+
+  mount(el: HTMLElement) {
+    this.el = el;
+    this.render();
+  }
+
+  render() {
+    const el = this.el;
+    if (!el) return;
+    const film = this.ctx.film();
+    const mine = this.deliveries.filter((d) => d.url.includes(film.id.replace('/', '-')));
+    el.innerHTML = `
+      <div class="label">Render · ${esc(film.id)}</div>
+      <p class="rd-lead">This studio runs in your browser. <b>Save</b> keeps your changes in ${esc(this.where())}; renders happen on a computer with the studio's tools.</p>
+      <ol class="rd-steps">
+        <li>Make your changes and <b>Save</b>.</li>
+        <li>Tell Claude: <span class="mono">render my studio edits</span>.</li>
+        <li>Claude copies them into the film (<span class="mono">edits.json</span>), renders the review copies and the finals, and they appear here.</li>
+      </ol>
+      <button class="btn rd-copy">Copy my saved changes (JSON)</button>
+      <button class="btn rd-dl">Download edits.json</button>
+      <div class="note rd-msg"></div>
+      <h3>Delivered</h3>
+      <div class="rd-video"></div>
+      <div class="rd-files">${
+        mine.length
+          ? mine
+              .map(
+                (f) =>
+                  `<div class="rd-file"><button class="linkish rd-play" data-url="${esc(f.url)}">${esc(f.name)}</button><span class="dim mono">${(f.bytes / 1024 / 1024).toFixed(1)} MB</span><span></span></div>${f.note ? `<div class="dim rd-fnote">${esc(f.note)}</div>` : ''}`,
+              )
+              .join('')
+          : '<div class="note">Nothing delivered with this page yet.</div>'
+      }</div>`;
+    const msg = el.querySelector('.rd-msg') as HTMLElement;
+    const json = () => `${JSON.stringify(prune(this.ctx.store.saved), null, 2)}\n`;
+    (el.querySelector('.rd-copy') as HTMLElement).onclick = async () => {
+      try {
+        await navigator.clipboard.writeText(json());
+        msg.textContent = this.ctx.store.dirty ? 'Copied what is saved (you have unsaved changes: Save first to include them).' : 'Copied.';
+      } catch {
+        msg.textContent = 'The browser refused the copy.';
+      }
+    };
+    (el.querySelector('.rd-dl') as HTMLElement).onclick = async () => {
+      try {
+        const claude = (window as unknown as { claude?: { use(n: string): Promise<unknown> } }).claude;
+        const dl = (await claude?.use('downloads')) as { save(o: { filename: string; data: string }): Promise<unknown> } | null;
+        if (!dl) throw new Error('Downloads are not available here: use Copy instead.');
+        await dl.save({ filename: 'edits.json', data: json() });
+        msg.textContent = 'Downloaded edits.json.';
+      } catch (err) {
+        msg.textContent = String((err as Error)?.message ?? err);
+      }
+    };
+    for (const b of el.querySelectorAll<HTMLButtonElement>('.rd-play'))
+      b.onclick = () => {
+        const box = el.querySelector('.rd-video') as HTMLElement;
+        box.innerHTML = `<video src="${esc(b.dataset.url!)}" controls autoplay playsinline></video>`;
+      };
   }
 }

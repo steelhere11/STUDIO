@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 
 import { frameAt, type Film } from '../core/film';
+import { assetUrl } from './assets';
 import { loadImageTexture, UiFrames } from './frames';
 import { Post, QUALITY, type Quality } from './post';
 import { Stage } from './stage';
@@ -51,7 +52,7 @@ export class FilmPlayer {
     // A throwaway renderer is not needed: UiFrames only reads capabilities, so build the player first.
     const player = new FilmPlayer(canvas, film, null, opts);
     try {
-      const frames = await UiFrames.load(`/${film.uiDir}`, player.renderer);
+      const frames = await UiFrames.load(assetUrl(film.uiDir), player.renderer);
       (player as { frames: UiFrames | null }).frames = frames;
     } catch (err) {
       console.warn(String(err));
@@ -84,12 +85,19 @@ export class FilmPlayer {
     this.overlays.clear();
   }
 
+  /**
+   * Draws a card live instead of loading its PNG (the hosted studio, where no
+   * card can be rendered by a tool): given the overlay's src, a texture or null.
+   */
+  cardSource: ((src: string, size: { width: number; height: number }) => Promise<THREE.Texture> | null) | null = null;
+
   private overlay(src: string) {
     src = src.replace('{aspect}', this.aspect);
-    let p = this.overlays.get(src);
+    const key = `${src}@${this.post.width}x${this.post.height}`;
+    let p = this.overlays.get(key);
     if (!p) {
-      p = loadImageTexture(src.startsWith('/') ? src : `/${src}`);
-      this.overlays.set(src, p);
+      p = this.cardSource?.(src, this.size) ?? loadImageTexture(assetUrl(src));
+      this.overlays.set(key, p);
     }
     return p;
   }

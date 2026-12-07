@@ -4,6 +4,7 @@
  * `change()`; Save writes it to the repo through the dev server.
  */
 import type { FilmEdits } from '../core/edits';
+import { saveFilmEdits } from './persist';
 
 /** Drop empty objects and undefined values, so a reset field leaves no trace in edits.json. */
 export function prune<T>(v: T): T {
@@ -102,18 +103,12 @@ export class EditsStore {
     this.emit('load');
   }
 
-  /** Write the draft to projects/<project>/films/<film>/edits.json. */
+  /** Write the draft where this studio keeps edits (edits.json on the dev server; the page's database when hosted). */
   async save(): Promise<string> {
     const body = prune(this.draft);
-    const r = await fetch(`/__studio/edits?film=${encodeURIComponent(this.filmId)}`, {
-      method: 'PUT',
-      headers: { 'content-type': 'application/json' },
-      body: JSON.stringify(body),
-    });
-    const j = (await r.json()) as { saved?: string; error?: string };
-    if (!r.ok) throw new Error(j.error ?? `save failed (${r.status})`);
+    const where = await saveFilmEdits(this.filmId, body);
     this.saved = structuredClone(body);
     this.emit('save');
-    return j.saved ?? 'edits.json';
+    return where;
   }
 }

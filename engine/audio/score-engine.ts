@@ -1,4 +1,5 @@
 import type { Film } from '../../core/film';
+import { assetUrl } from '../assets';
 import { EQ_HIGH_HZ, EQ_LOW_HZ, type MixOverrides, type ReverbSpec, type Score, type ScoreKit, type TrackSpec } from '../../core/score';
 
 export const SAMPLE_RATE = 48000;
@@ -115,7 +116,7 @@ async function build(film: Film, score: Score, ctx: OfflineAudioContext, pass: P
     async sample(path) {
       let p = samples.get(path);
       if (!p) {
-        p = fetch(path.startsWith('/') ? path : `/${path}`).then((r) => {
+        p = fetch(assetUrl(path)).then((r) => {
           if (!r.ok) throw new Error(`Sample ${path}: ${r.status}`);
           return r.arrayBuffer();
         });

@@ -5,6 +5,12 @@ Written at the end of round 3 (2026-12-06). Read `CLAUDE.md`, then this, then
 `docs/how-it-works.md`, `docs/studio-guide.md` (what the owner can do
 themselves) and `docs/reference-rex.md`.
 
+## The owner's studio (read first)
+
+- **Hosted studio** (round 3, 2026-12-07; the owner couldn't open `npm run studio` from the Claude app): a static build of the studio published as their private claude.ai page, slug `0eedc59c-e4f9-425a-8a62-005f557a417a` (<https://claude.ai/artifact/2qvSQFpn9wwnB3ufbeLced>). Its Save writes the page's database: one document per film, `edits/hashmrk-pago` = `{ film, edits, savedAt }`. **At the start of a session read it** (`db_get`, slug above, path `edits/hashmrk-pago`), and if it is newer than `projects/hashmrk/films/pago/edits.json`, copy `edits` there (that file is theirs), commit, and render what they asked.
+- After any change to a film or the studio, rebuild and republish the hosted studio so it matches: `npm run studio:hosted`, copy `dist-hosted/` into the scratchpad (publish_files only attaches files there), leave out unused sounds/fonts, and republish with `publish_files` (slug above, `base_version` from `get_artifact`; remove the old hashed assets). It declares `db`, `user` and `downloads`.
+- The local studio (`npm run studio`) is the full version (renders, edits.json in the repo); `docs/studio-guide.md` has both.
+
 ## Who and what
 
 - The owner wants a reusable, state-of-the-art system for product videos: social teasers (16:9, 9:16), landing-page hero loops, product films. It must keep improving across rounds and projects. Quality matters more than speed; their time matters too: decide sensible defaults yourself, and ask only what only they can answer.
