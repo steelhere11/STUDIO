@@ -86,6 +86,15 @@ $env:STUDIO_GPU=1; npm run studio
 
 Stop it with Ctrl+C in the terminal.
 
+## The films
+
+- **Registrar un pago** (`hashmrk/pago`): the 18.5 s film with sound and the end card.
+- **Registrar un pago (landing loop)** (`hashmrk/pago-loop`, round 4): the same picture, muted, no card, looping.
+  Its shots and times are pago's; edit them here and they apply to the loop.
+- **Escritorio (landing loop)** (`hashmrk/escritorio`, round 4): the web app on a laptop screen, 14 s.
+- **Escritorio (hero loop)** and **Finanzas (hero loop)** (`hashmrk/escritorio-hero`, `hashmrk/hero`): 8 s, one shot
+  each, seamless. Their camera is a formula, not a shot list, so only the Look tab edits them.
+
 ## Moving around
 
 - **Space** plays and pauses; **←/→** step a frame; **Shift+←/→** jump between

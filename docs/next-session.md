@@ -31,8 +31,12 @@ branch `claude/tranche-p-build` of flag-manager, pages «Klubu Landing 32–36»
 - **Deliverables**: `npm run kit -- --kit projects/hashmrk/landing/kit.json` → `out/hashmrk/landing/` (MP4 + WebM +
   AVIF/WebP/JPEG posters + manifest.json; budgets in kit.json). Pushed to flag-manager branch `claude/landing-media`
   (from `claude/tranche-p-build` at ac2e3671) in `.planning/design/brand-lab/landing-media/` with a README for the
-  landing session, and a preview: a copy of Landing 36 with one new band «Escritorio» (see the final message of the
-  round for its link).
+  landing session, and a preview: a copy of Landing 36 with one new band «Escritorio» and the kit of every file,
+  «Klubu Landing · studio media» (slug `01926709-73ad-48b1-8946-27ac27873699`,
+  <https://claude.ai/artifact/1CFxq83UNPHi74x1J55Dbv>). A third message to the landing session (priority later) lists
+  the branch, the files and the preview.
+- The hosted studio was republished with the four new films and the landing MP4s in its Render tab (version
+  1796615780-1668). The owner had saved no edits in it (`edits` collection empty at the start and the end).
 - **Open for the owner**: the brand (no frame shows one; rename nothing until they rule), the demo club («Halcones
   Flag» in the films vs the page's «TU EQUIPO», whose tour plays «vs Halcones»), the band's Spanish lines (drafts).
 
