@@ -12,7 +12,7 @@
  * The loop report compares the last frame with the first (mean absolute difference, 0–255) against the film's own
  * frame-to-frame changes: a seam no bigger than an ordinary step is invisible when the video wraps.
  */
-import { existsSync, mkdirSync, readFileSync, readdirSync, statSync } from 'node:fs';
+import { existsSync, mkdirSync, readdirSync, rmSync, statSync } from 'node:fs';
 import { join } from 'node:path';
 
 import { loadFilmNode } from './lib/films';
@@ -72,20 +72,25 @@ export async function webMedia(o: WebOptions) {
   const dir = o.out ?? join('out', o.film, 'deliver', 'web');
   mkdirSync(dir, { recursive: true });
   const width = o.width ?? 1600;
-  const input = ['-framerate', fps, '-start_number', String(first), '-i', join(framesDir, '%05d.png'), '-frames:v', String(count), '-an'];
+  // The range by a trim filter, not -frames:v: ffmpeg 6.1 stops a -frames:v encode without flushing libvpx, so its
+  // first pass lacks the end-of-stream stats and the second pass refuses to start.
+  const input = ['-framerate', fps, '-start_number', String(first), '-i', join(framesDir, '%05d.png'), '-an'];
+  const trim = `trim=end_frame=${count},setpts=PTS-STARTPTS,`;
   const gop = String(film.fps * 2);
   console.log(`web ${o.film} ${format}: frames ${first}–${last} (${(count / film.fps).toFixed(2)} s) → ${dir}/${name}.* at ${width} px`);
 
   const mp4 = await fit('mp4 ', 20, 34, 1, o.budgetKb, async (crf) => {
     const f = join(dir, `${name}.mp4`);
-    await ffmpeg(['-y', ...input, '-vf', `scale=${width}:-2:flags=lanczos,${to709}`, '-c:v', 'libx264', '-profile:v', 'high', '-level:v', '4.1', '-crf', String(crf), '-preset', 'veryslow', '-tune', 'film', '-g', gop, '-keyint_min', gop, '-sc_threshold', '0', '-pix_fmt', 'yuv420p', ...color, '-tag:v', 'avc1', '-movflags', '+faststart', f]);
+    await ffmpeg(['-y', ...input, '-vf', `${trim}scale=${width}:-2:flags=lanczos,${to709}`, '-c:v', 'libx264', '-profile:v', 'high', '-level:v', '4.1', '-crf', String(crf), '-preset', 'veryslow', '-tune', 'film', '-g', gop, '-keyint_min', gop, '-sc_threshold', '0', '-pix_fmt', 'yuv420p', ...color, '-tag:v', 'avc1', '-movflags', '+faststart', f]);
     return f;
   });
   const webm = await fit('webm', 30, 50, 2, o.webmBudgetKb ?? o.budgetKb, async (crf) => {
     const f = join(dir, `${name}.webm`);
-    const common = ['-vf', `scale=${width}:-2:flags=lanczos`, '-c:v', 'libvpx-vp9', '-b:v', '0', '-crf', String(crf), '-row-mt', '1', '-g', gop, '-pix_fmt', 'yuv420p', ...color];
-    await ffmpeg(['-y', ...input, ...common, '-pass', '1', '-deadline', 'good', '-cpu-used', '4', '-passlogfile', join(dir, `${name}-vp9`), '-f', 'null', '-']);
-    await ffmpeg(['-y', ...input, ...common, '-pass', '2', '-deadline', 'good', '-cpu-used', '1', '-auto-alt-ref', '1', '-lag-in-frames', '25', '-passlogfile', join(dir, `${name}-vp9`), f]);
+    const common = ['-vf', `${trim}scale=${width}:-2:flags=lanczos`, '-c:v', 'libvpx-vp9', '-b:v', '0', '-crf', String(crf), '-row-mt', '1', '-g', gop, '-pix_fmt', 'yuv420p', ...color];
+    // Two passes with the same settings (libvpx refuses a second pass whose lookahead differs from the first's).
+    const two = ['-deadline', 'good', '-auto-alt-ref', '1', '-lag-in-frames', '25', '-passlogfile', join(dir, `${name}-vp9`)];
+    await ffmpeg(['-y', ...input, ...common, ...two, '-cpu-used', '4', '-pass', '1', '-f', 'null', '-']);
+    await ffmpeg(['-y', ...input, ...common, ...two, '-cpu-used', '1', '-pass', '2', f]);
     return f;
   });
 
@@ -96,6 +101,7 @@ export async function webMedia(o: WebOptions) {
   await ffmpeg(['-y', '-i', posterFrame, '-vf', `scale=${width}:-2:flags=lanczos`, '-c:v', 'libwebp', '-quality', '82', poster.webp]);
   await ffmpeg(['-y', '-i', posterFrame, '-vf', `scale=${width}:-2:flags=lanczos,format=yuv420p`, '-c:v', 'libaom-av1', '-still-picture', '1', '-crf', '30', '-cpu-used', '4', poster.avif]);
   for (const [k, f] of Object.entries(poster)) console.log(`  poster.${k} ${f} · ${kb(f).toFixed(0)} KB`);
+  for (const f of readdirSync(dir).filter((n) => n.startsWith(`${name}-vp9`) && n.endsWith('.log'))) rmSync(join(dir, f));
 
   // The seam: last → first against the film's ordinary steps (sampled through the whole range).
   const frameFile = (i: number) => join(framesDir, `${String(i).padStart(5, '0')}.png`);

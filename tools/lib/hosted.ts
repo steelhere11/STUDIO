@@ -40,6 +40,14 @@ export function hostedFiles(outDir: string): Plugin {
               const note = name.includes('sound-r2') ? "round 3's picture with round 2's sound (the A/B)" : undefined;
               deliveries.push({ name, url: `deliver/${name}`, bytes: statSync(join(dir, name)).size, ...(note ? { note } : {}) });
             }
+            // The landing page's media (npm run web → deliver/web): the MP4 of each, muted loops.
+            const web = join(dir, 'web');
+            if (!existsSync(web)) continue;
+            for (const name of readdirSync(web).filter((n) => n.endsWith('.mp4')).sort()) {
+              mkdirSync(join(outDir, 'deliver'), { recursive: true });
+              cpSync(join(web, name), join(outDir, 'deliver', name));
+              deliveries.push({ name, url: `deliver/${name}`, bytes: statSync(join(web, name)).size, note: 'landing page loop (muted; MP4 + WebM + posters delivered)' });
+            }
           }
         }
       }
