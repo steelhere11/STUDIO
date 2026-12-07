@@ -60,11 +60,12 @@ Say 'Installing the browser the studio renders with'
 npx playwright install chromium
 
 Say 'Putting a "Studio" launcher on the desktop'
+# The launcher names the folder through %USERPROFILE%, so a user name with accents can't break it.
 $launcher = Join-Path ([Environment]::GetFolderPath('Desktop')) 'Studio.cmd'
 @"
 @echo off
 title Studio
-cd /d "$dir"
+cd /d "%USERPROFILE%\Studio"
 set STUDIO_GPU=1
 start "" http://localhost:5190
 npm run studio
