@@ -23,7 +23,7 @@ const ph = (t: number) => (TAU * t) / duration;
 const card = layout['heroCard'] ?? { x: 16, y: 115, w: 361, h: 242 };
 // Round 4: «Pendiente» (the card's first line) sat on the frame's top edge; the box now starts above it and stops at
 // the card's foot, so the whole card reads, label to cells.
-const roi = { x: card.x - 10, y: card.y - 18, w: card.w - 10, h: card.h + 22 };
+const roi = { x: card.x - 10, y: card.y - 18, w: card.w - 10, h: card.h + 44 };
 const bases = new Map<number, Shot>();
 const base = (aspect: number) => {
   let b = bases.get(aspect);

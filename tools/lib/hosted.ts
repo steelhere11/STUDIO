@@ -31,6 +31,15 @@ export function hostedFiles(outDir: string): Plugin {
         for (const p of readdirSync('out')) {
           const pdir = join('out', p);
           if (!statSync(pdir).isDirectory()) continue;
+          // A project's web kit (npm run kit → out/<p>/landing): its MP4s, muted loops.
+          const kitDir = join(pdir, 'landing');
+          if (existsSync(kitDir)) {
+            for (const name of readdirSync(kitDir).filter((n) => n.endsWith('.mp4')).sort()) {
+              mkdirSync(join(outDir, 'deliver'), { recursive: true });
+              cpSync(join(kitDir, name), join(outDir, 'deliver', name));
+              deliveries.push({ name, url: `deliver/${name}`, bytes: statSync(join(kitDir, name)).size, note: 'landing page media (muted loop; WebM and posters delivered with it)' });
+            }
+          }
           for (const f of readdirSync(pdir)) {
             const dir = join(pdir, f, 'deliver');
             if (!existsSync(dir)) continue;
