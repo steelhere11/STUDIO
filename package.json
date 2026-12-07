@@ -21,7 +21,8 @@
     "hashmrk:receipt": "tsx projects/hashmrk/set/receipt/open.ts",
     "studio:hosted": "vite build --mode hosted",
     "proxies": "tsx tools/proxies.ts",
-    "web": "tsx tools/web.ts"
+    "web": "tsx tools/web.ts",
+    "kit": "tsx tools/kit.ts"
   },
   "dependencies": {
     "three": "^0.187.0"

@@ -111,8 +111,19 @@ export async function webMedia(o: WebOptions) {
   steps.sort((a, b) => a - b);
   const median = steps[Math.floor(steps.length / 2)];
   const p90 = steps[Math.floor(steps.length * 0.9)];
-  console.log(`  loop seam ${seam.toFixed(2)} (0–255 mean) · ordinary steps: median ${median.toFixed(2)}, p90 ${p90.toFixed(2)}${seam > p90 * 1.5 + 0.5 ? '  ← the wrap shows (a cut or a jump)' : ''}`);
-  return { mp4, webm, poster, seam, median, p90 };
+  // A film that wraps on a cut (a shot list starting with a cut at 0) is judged against its own cuts.
+  const fmt = (o.format ?? '16:9') as '16:9';
+  const cutFrames = (film.camera?.shots(fmt) ?? [])
+    .filter((x) => x.at > 0 && !(x.glide && x.glide > 0))
+    .map((x) => Math.round(x.at * film.fps))
+    .filter((i) => i > first && i <= last);
+  const cuts: number[] = [];
+  for (const i of cutFrames) cuts.push(await diff(frameFile(i - 1), frameFile(i)));
+  const cutMax = cuts.length ? Math.max(...cuts) : 0;
+  const smooth = seam <= p90 * 1.5 + 0.5;
+  const verdict = smooth ? 'seamless (no bigger than an ordinary step)' : cuts.length && seam <= cutMax * 1.25 ? `a cut, like the film's own (its cuts: ${cuts.map((c) => c.toFixed(1)).join(', ')})` : '← the wrap shows: a jump the film does not make elsewhere';
+  console.log(`  loop seam ${seam.toFixed(2)} (0–255 mean) · ordinary steps: median ${median.toFixed(2)}, p90 ${p90.toFixed(2)} · ${verdict}`);
+  return { mp4, webm, poster, seam, median, p90, cuts };
 }
 
 if (process.argv[1]?.endsWith('web.ts')) {

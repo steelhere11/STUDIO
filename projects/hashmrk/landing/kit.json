@@ -1,0 +1,14 @@
+{
+  "out": "out/hashmrk/landing",
+  "about": "The landing page's media (round 4): two showcases (the desk, the payment) and two hero loops (the desk, the phone), each in 16:9 for computers and 4:5 for phones. Muted, MP4 H.264 + WebM VP9, AVIF/WebP/JPEG posters.",
+  "films": [
+    { "film": "hashmrk/escritorio", "format": "16:9", "name": "escritorio-16x9", "width": 1600, "budget": 2500, "slot": "Showcase · computers", "title": "Escritorio (the desk)", "note": "14 s, loops on a cut: Inicio, Cobranza, the subpixel macro «70% Recibido $9,775.00», Asistencia, Esta semana." },
+    { "film": "hashmrk/escritorio", "format": "4:5", "name": "escritorio-4x5", "width": 864, "budget": 1800, "slot": "Showcase · phones", "title": "Escritorio (the desk), 4:5", "note": "The same 14 s in a phone's frame: one column of the desk at a time." },
+    { "film": "hashmrk/pago-loop", "format": "16:9", "name": "pago-16x9", "width": 1600, "budget": 2500, "slot": "Showcase · computers", "title": "Registrar un pago (the phone)", "note": "14.8 s, the payment story: «Atrasado $850» → Sofía, 850, Septiembre, Transferencia → «Pago registrado» → «Pendiente $3,425 · ✓ Nadie atrasado»; wraps on a cut back to the start." },
+    { "film": "hashmrk/pago-loop", "format": "4:5", "name": "pago-4x5", "width": 864, "budget": 1800, "slot": "Showcase · phones and beside the desk", "title": "Registrar un pago, 4:5", "note": "The same story, framed for a narrow frame (the whole form, the whole receipt)." },
+    { "film": "hashmrk/escritorio-hero", "format": "16:9", "name": "escritorio-hero-16x9", "width": 1600, "budget": 1200, "slot": "Hero loop · computers", "title": "Escritorio, held (hero loop)", "note": "8 s, seamless: the desk in one shot, breathing; the last frame flows into the first." },
+    { "film": "hashmrk/escritorio-hero", "format": "4:5", "name": "escritorio-hero-4x5", "width": 864, "budget": 900, "slot": "Hero loop · phones", "title": "Escritorio, held, 4:5", "note": "8 s, seamless: Cobranza over Categorías." },
+    { "film": "hashmrk/hero", "format": "16:9", "name": "telefono-hero-16x9", "width": 1600, "budget": 1200, "slot": "Hero loop · computers", "title": "Finanzas on the phone, held (hero loop)", "note": "8 s, seamless: «Pendiente $4,275», the red «Atrasado $850», Atrasados 1." },
+    { "film": "hashmrk/hero", "format": "4:5", "name": "telefono-hero-4x5", "width": 864, "budget": 900, "slot": "Hero loop · phones", "title": "Finanzas on the phone, held, 4:5", "note": "8 s, seamless: the card and «Pagos recientes» with its weeks." }
+  ]
+}
