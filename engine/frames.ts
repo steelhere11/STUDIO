@@ -137,7 +137,8 @@ export class UiFrames {
     const manifest = (await res.json()) as UiManifest;
     // Proxies are optional: a capture made before them plays from the full frames.
     const first = manifest.frames[0];
-    const hasProxies = !!first && (await fetch(`${base}/proxy/${first.replace(/\.png$/, '.webp')}`, { method: 'HEAD' }).then((r) => r.ok).catch(() => false));
+    // (A GET, not a HEAD: some hosts refuse HEAD; the file is small and the warm-up loads it anyway.)
+    const hasProxies = !!first && (await fetch(`${base}/proxy/${first.replace(/\.png$/, '.webp')}`).then((r) => r.ok).catch(() => false));
     return new UiFrames(base, manifest, renderer, keep, hasProxies);
   }
 
