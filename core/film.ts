@@ -125,8 +125,9 @@ export interface Film {
   /** The end card: an HTML page rendered to one PNG per format (`npm run card -- --film <id>`). */
   card?: CardSpec;
   /**
-   * Keep the film's noise (grain, dither, the blur's tap rotation) the same in every frame. For web loops: a
-   * pattern that changes every frame costs a video encoder most of its bits, and in a held frame it reads the same.
+   * Keep the film's noise (grain, dither, the blur's tap rotation) the same in every frame: a look choice for web loops
+   * (the grain stays a fine still texture instead of boiling, then being smeared by the encoder). It does NOT save
+   * bits: measured round 4, a still pattern under a breathing camera costs x264 ~20–25% more at the same CRF.
    */
   stillNoise?: boolean;
   /** The film loops: its last frame flows into its first (the camera's breath is periodic in `duration`). */

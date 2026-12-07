@@ -184,8 +184,10 @@ measured against the film's own frame steps and cuts). `npm run kit` does it
 for every film a project's `kit.json` lists and writes a `manifest.json`
 (hashmrk's landing kit: `projects/hashmrk/landing/kit.json`). A film for the
 web sets `loop: true` (a shot list's breath becomes periodic in its length:
-`wanderLoop`) and `stillNoise: true` (grain, dither and the blur's tap
-rotation hold still: per-frame noise was most of what the encoder spent). `tools/encode.ts` makes the
+`wanderLoop`); round 4's loops also set `stillNoise: true` (grain, dither
+and the blur's tap rotation hold still: a fine still texture instead of
+boiling grain the encoder smears; it costs ~20–25% more bits at the same CRF
+under a breathing camera, measured, so it is a look choice). `tools/encode.ts` makes the
 master (H.264 High CRF 16, AAC 320k, BT.709 tags; film grain is costly to encode, so masters run ~5 MB a second), a social cut (audio at −14
 LUFS) and a hero loop (muted, small MP4 + VP9 WebM + poster).
 

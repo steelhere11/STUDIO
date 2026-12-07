@@ -90,7 +90,7 @@ const film: Film = {
   shotAt,
   lookAt,
   loop: true,
-  // A web loop: the grain and the blur's taps hold still (round 4), so the encoder spends its bits on the picture.
+  // A web loop: the grain and the blur's taps hold still (round 4): a still texture, not boiling grain.
   stillNoise: true,
 };
 

@@ -130,8 +130,7 @@ export class FilmPlayer {
     const shot = film.shotAt(t, width / height);
     const look = film.lookAt(t);
     this.stage.apply(shot, look, width / height);
-    // A film for the web (a muted loop) may keep its grain, dither and blur taps still: noise that changes every frame
-    // is most of what a video encoder spends its bits on, and a still pattern reads the same in a held frame.
+    // A film may keep its grain, dither and blur taps still (Film.stillNoise): a look choice, not a size one.
     this.post.render(this.stage.scene, this.stage.camera, shot, look, film.stillNoise ? 0 : frameAt(film, t), overlay);
   }
 
