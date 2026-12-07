@@ -11,6 +11,10 @@ themselves) and `docs/reference-rex.md`.
 - After any change to a film or the studio, rebuild and republish the hosted studio so it matches: `npm run studio:hosted`, copy `dist-hosted/` into the scratchpad (publish_files only attaches files there), leave out unused sounds/fonts, and republish with `publish_files` (slug above, `base_version` from `get_artifact`; remove the old hashed assets). It declares `db`, `user` and `downloads`.
 - The local studio (`npm run studio`) is the full version (renders, edits.json in the repo); `docs/studio-guide.md` has both.
 
+## Next job (owner, 2026-12-07): media for the landing page
+
+Make the landing page's videos and media with the studio, crafted for it, showing the **phone app** (apps/native, the set we have) and the **desktop app** (apps/web, «Escritorio»: a new set, like the receipt set in `projects/hashmrk/set/receipt/`, and a desktop screen on the stage). Work together with the landing-page session (title «Pasar lista section in app tour», on the owner's computer, branch `claude/tranche-p-build` of flag-manager; its pages are the «Klubu Landing 32–36» artifacts): ask it what each slot needs (where on the page, aspect, length, loop or not, poster, reduced-motion, weight budget, light or dark) before making anything, and agree how files reach it. The brand on the landing page may now be Klubu (klubu.app): confirm with the landing session and the owner before renaming anything.
+
 ## Who and what
 
 - The owner wants a reusable, state-of-the-art system for product videos: social teasers (16:9, 9:16), landing-page hero loops, product films. It must keep improving across rounds and projects. Quality matters more than speed; their time matters too: decide sensible defaults yourself, and ask only what only they can answer.
