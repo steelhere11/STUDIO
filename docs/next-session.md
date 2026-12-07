@@ -11,9 +11,30 @@ themselves) and `docs/reference-rex.md`.
 - After any change to a film or the studio, rebuild and republish the hosted studio so it matches: `npm run studio:hosted`, copy `dist-hosted/` into the scratchpad (publish_files only attaches files there), leave out unused sounds/fonts, and republish with `publish_files` (slug above, `base_version` from `get_artifact`; remove the old hashed assets). It declares `db`, `user` and `downloads`.
 - The local studio (`npm run studio`) is the full version (renders, edits.json in the repo); `docs/studio-guide.md` has both.
 
-## Next job (owner, 2026-12-07): media for the landing page
+## Round 4 (2026-12-07): media for the landing page — state
 
-Make the landing page's videos and media with the studio, crafted for it, showing the **phone app** (apps/native, the set we have) and the **desktop app** (apps/web, «Escritorio»: a new set, like the receipt set in `projects/hashmrk/set/receipt/`, and a desktop screen on the stage). Work together with the landing-page session (title «Pasar lista section in app tour», on the owner's computer, branch `claude/tranche-p-build` of flag-manager; its pages are the «Klubu Landing 32–36» artifacts): ask it what each slot needs (where on the page, aspect, length, loop or not, poster, reduced-motion, weight budget, light or dark) before making anything, and agree how files reach it. The brand on the landing page may now be Klubu (klubu.app): confirm with the landing session and the owner before renaming anything.
+The owner's ask: the landing page's videos and media, crafted for it, showing the phone app and the desktop app
+(«Escritorio»), worked out with the landing session (title «Pasar lista section in app tour», on the owner's computer,
+branch `claude/tranche-p-build` of flag-manager, pages «Klubu Landing 32–36»).
+
+- **The landing session never answered.** Two messages (02:06 and 02:16 UTC, send_message, priority next then now)
+  sit queued on its side: it is a bridge session on the owner's PC and runs a turn only when its CLI does. Defaults
+  were taken (below) and are written into the delivery's README; when it answers, adapt to its slots.
+- **The desk set** (`projects/hashmrk/set/desk/`, see how-it-works): apps/web «Escritorio» Inicio on demo data,
+  1440 × 900 pt at 2×, night, every request answered. Other desk pages need their reads answered: run
+  `desk/serve.ts` + `desk/dev.ts`, then `desk/discover.ts /dashboard/team/<id>/<page>` and answer what it lists.
+- **Films** (all loops, `loop: true`, `stillNoise: true`, muted): `hashmrk/escritorio` (14 s desk showcase: Inicio,
+  Cobranza, the subpixel macro «70% Recibido $9,775.00», Asistencia, Esta semana), `hashmrk/pago-loop` (pago's
+  picture without fade, black, card or sound: 14.8 s, wraps «✓ Nadie atrasado» → «Atrasado $850»),
+  `hashmrk/escritorio-hero` and `hashmrk/hero` (8 s seamless hero loops: the desk; the phone's Finanzas). 16:9 and
+  4:5 each; all pass `npm run check`.
+- **Deliverables**: `npm run kit -- --kit projects/hashmrk/landing/kit.json` → `out/hashmrk/landing/` (MP4 + WebM +
+  AVIF/WebP/JPEG posters + manifest.json; budgets in kit.json). Pushed to flag-manager branch `claude/landing-media`
+  (from `claude/tranche-p-build` at ac2e3671) in `.planning/design/brand-lab/landing-media/` with a README for the
+  landing session, and a preview: a copy of Landing 36 with one new band «Escritorio» (see the final message of the
+  round for its link).
+- **Open for the owner**: the brand (no frame shows one; rename nothing until they rule), the demo club («Halcones
+  Flag» in the films vs the page's «TU EQUIPO», whose tour plays «vs Halcones»), the band's Spanish lines (drafts).
 
 ## Who and what
 
