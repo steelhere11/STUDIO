@@ -51,9 +51,13 @@ function readBody(req: IncomingMessage): Promise<string> {
  * Starts the stub. `log`: print each request as it lands (default true). A request from a browser (it has an Origin
  * header; supabase-js on the server sends none) is marked `browser`: the page itself should make none.
  */
-export function startStub(opts: { port?: number; log?: boolean } = {}): Promise<Stub> {
+export function startStub(
+  opts: { port?: number; log?: boolean; answer?: (req: Parameters<typeof answerReceipt>[0]) => StubAnswer | null | Promise<StubAnswer | null> } = {},
+): Promise<Stub> {
   const port = opts.port ?? STUB_PORT;
   const log = opts.log ?? true;
+  // The receipt page's reads by default; another set (the desk, desk/fixtures.ts) passes its own.
+  const answer = opts.answer ?? answerReceipt;
   const hits: StubHit[] = [];
   const server = createServer(async (req, res) => {
     const url = new URL(req.url ?? '/', `http://127.0.0.1:${port}`);
@@ -85,7 +89,7 @@ export function startStub(opts: { port?: number; log?: boolean } = {}): Promise<
         body = raw;
       }
     }
-    const a: StubAnswer | null = answerReceipt({ method, url, body, headers: req.headers });
+    const a: StubAnswer | null = await answer({ method, url, body, headers: req.headers });
     const hit: StubHit = { method, path, status: a?.status ?? 404, answered: !!a, body: raw || null, from };
     hits.push(hit);
     if (log) console.log(`[stub] ${a ? hit.status : `REFUSED ${hit.status}`} ${from === 'browser' ? '(browser) ' : ''}${method} ${path}${raw ? `  ${raw.slice(0, 200)}` : ''}`);

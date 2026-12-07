@@ -40,7 +40,7 @@ export type WebServer = {
 };
 
 /** The dev server's environment: the shell's, minus agents and services, plus the set's Supabase and fonts. */
-function webEnv(stubOrigin: string): NodeJS.ProcessEnv {
+function webEnv(stubOrigin: string, extra: Record<string, string> = {}): NodeJS.ProcessEnv {
   const env: NodeJS.ProcessEnv = { ...process.env };
   for (const k of [...AGENT_ENV, ...SERVICE_ENV]) delete env[k];
   // Next reads .env* files of apps/web too; there are none in the checkout (only .env.example), and these win anyway.
@@ -58,6 +58,8 @@ function webEnv(stubOrigin: string): NodeJS.ProcessEnv {
     NO_PROXY: [process.env.NO_PROXY, '127.0.0.1', 'localhost'].filter(Boolean).join(','),
     no_proxy: [process.env.no_proxy, '127.0.0.1', 'localhost'].filter(Boolean).join(','),
   });
+  // A set's own additions (the desk's shifted server clock: NODE_OPTIONS=--require …/clock.cjs).
+  Object.assign(env, extra);
   return env;
 }
 
@@ -72,7 +74,7 @@ function killTree(child: ChildProcess) {
  * Starts `next dev` for apps/web and resolves once it says Ready. `RECEIPT_WEB_URL` reuses a dev server you already
  * run yourself (with the same env, see the report) instead of starting one.
  */
-export async function startWeb(opts: { stubOrigin: string; port?: number; echo?: boolean }): Promise<WebServer> {
+export async function startWeb(opts: { stubOrigin: string; port?: number; echo?: boolean; env?: Record<string, string> }): Promise<WebServer> {
   const log: string[] = [];
   if (process.env.RECEIPT_WEB_URL) return { origin: process.env.RECEIPT_WEB_URL.replace(/\/$/, ''), log, close: async () => {} };
 
@@ -93,7 +95,7 @@ export async function startWeb(opts: { stubOrigin: string; port?: number; echo?:
   // Node itself runs Next's CLI: no npx, no shell, the same on Windows.
   const child = spawn(process.execPath, [nextBin, 'dev', '--port', String(port), '--hostname', '127.0.0.1'], {
     cwd: app,
-    env: webEnv(opts.stubOrigin),
+    env: webEnv(opts.stubOrigin, opts.env),
     stdio: ['ignore', 'pipe', 'pipe'],
     windowsHide: true,
   });

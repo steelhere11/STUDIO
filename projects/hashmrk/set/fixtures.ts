@@ -99,7 +99,7 @@ export const DEMO = {
 // The live state (derived from DATA; mutated by a recorded payment)
 // =============================================================================
 
-type Charge = {
+export type Charge = {
   id: string;
   memberId: string;
   key: string;
@@ -113,7 +113,7 @@ type Charge = {
   createdAt: string;
 };
 
-type Payment = {
+export type Payment = {
   id: string;
   memberId: string;
   amountCents: number;
@@ -223,6 +223,12 @@ let state: State;
 /** Back to the data as written above (every run starts here). */
 export function resetFixtures(): void {
   state = initialState();
+}
+
+/** A fresh copy of the books as DATA writes them (no payment recorded on the set): the desk set reads the same club. */
+export function demoLedger(): { charges: Charge[]; payments: Payment[] } {
+  const s = initialState();
+  return { charges: s.charges, payments: s.payments };
 }
 
 // -----------------------------------------------------------------------------
