@@ -91,7 +91,8 @@ Stop it with Ctrl+C in the terminal.
 - **Registrar un pago** (`hashmrk/pago`): the 18.5 s film with sound and the end card.
 - **Registrar un pago (landing loop)** (`hashmrk/pago-loop`, round 4): the same picture, muted, no card, looping.
   Its shots and times are pago's; edit them here and they apply to the loop.
-- **Escritorio (landing loop)** (`hashmrk/escritorio`, round 4): the web app on a laptop screen, 14 s.
+- **Escritorio (landing loop)** (`hashmrk/escritorio`, round 4b): the web app on a laptop screen, 17 s, gliding from
+  part to part with no cut. It has its own motion limits (a little more motion than pago, by your round 4 review).
 - **Escritorio (hero loop)** and **Finanzas (hero loop)** (`hashmrk/escritorio-hero`, `hashmrk/hero`): 8 s, one shot
   each, seamless. Their camera is a formula, not a shot list, so only the Look tab edits them.
 
@@ -99,7 +100,7 @@ Stop it with Ctrl+C in the terminal.
 
 - **Space** plays and pauses; **←/→** step a frame; **Shift+←/→** jump between
   markers; click or drag on the timeline to go anywhere.
-- At the top: the film, the **format** (16:9, 9:16, 1:1, 4:5), the preview
+- At the top: the film, the **format** (16:9, 9:16, 1:1, 4:5, and 21:9 for the landing page's short wide windows), the preview
   quality and size. The preview is lighter than a final render; set quality
   to *final* and size to *full res* to judge a still.
 
