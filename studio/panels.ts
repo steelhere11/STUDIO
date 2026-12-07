@@ -258,7 +258,7 @@ export class ShotsPanel {
       if (!el) return;
       const film = this.ctx.film();
       const m = motionStats(film, this.ctx.aspect());
-      const miss = missedTargets(m);
+      const miss = missedTargets(m, film);
       const stats = el.querySelector('.sh-stats');
       if (stats)
         stats.innerHTML = `motion: mean ${m.mean.toFixed(2)} · fastest ${m.max.toFixed(2)} · moving ${(m.moving * 100).toFixed(0)}% · ${m.cuts} cuts ${
