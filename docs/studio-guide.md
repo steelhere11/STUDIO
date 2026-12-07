@@ -34,6 +34,14 @@ Everything above, plus renders on the ZBook's graphics card, and Save writes
 
 ### Set up once (Windows)
 
+The quick way: run `tools/windows/install-studio.ps1` (right-click → Run with
+PowerShell). It installs Git, Node.js and ffmpeg with winget if they're
+missing, gets the studio into your user folder, installs its parts and its
+renderer, and puts a **Studio** launcher on the desktop that starts it on the
+graphics card and opens it in the browser. Run it again any time to update.
+
+By hand, the same steps:
+
 1. Install three things (each once):
    - **Git for Windows**: <https://git-scm.com/download/win> (or GitHub Desktop: <https://desktop.github.com>).
    - **Node.js 22 LTS**: <https://nodejs.org> (the "LTS" installer).
