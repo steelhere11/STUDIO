@@ -13,6 +13,19 @@ const common = /* glsl */ `
   }
   // Interleaved gradient noise (Jimenez): cheap, well spread, good for rotating sample patterns.
   float ign(vec2 p) { return fract(52.9829189 * fract(dot(p, vec2(0.06711056, 0.00583715)))); }
+  // The studio's lights as the glass and metal see them (round 5, the owner's «lighting effects», after Revolut's
+  // product renders): a long softbox above the device (a strip light, Gaussian across its width) and the broad glow it
+  // throws around the room. Given a surface point and its reflected view ray: x = the strip, y = the broad glow
+  // (four times its width).
+  // Being reflections, both slide over the glass as the camera moves, the way a real screen catches a studio's lights.
+  vec2 softbox(vec3 P, vec3 R, vec4 box, vec3 axis) {
+    if (R.z < 1e-3) return vec2(0.0);
+    vec2 Q = P.xy + R.xy * (box.z - P.z) / R.z;
+    float d = dot(Q - box.xy, vec2(-axis.y, axis.x));
+    float w = max(axis.z, 1.0);
+    // A softbox has a flat face and soft edges (not a Gaussian's peak): full within ~half its half-width, gone by 1.5×.
+    return vec2(1.0 - smoothstep(0.5 * w, 1.5 * w, abs(d)), exp(-d * d / (2.0 * 16.0 * w * w)));
+  }
   // Rounded-rectangle signed distance; b = half size, r = corner radius.
   float sdRoundRect(vec2 p, vec2 b, float r) {
     vec2 q = abs(p) - b + r;
@@ -57,6 +70,9 @@ export const screenFrag = /* glsl */ `
   uniform float uAmbient;
   uniform vec2 uHalf;         // screen half size, pt
   uniform float uRadius;      // screen corner radius, pt
+  uniform vec4 uSheen;        // the softbox: centre x, y (world), height above the glass (pt), strip gain (0 = none)
+  uniform vec3 uSheenAxis;    // its long axis (unit, world xy) and the strip's half-width (Gaussian sigma, pt)
+  uniform float uEnv;         // the broad glow's gain
   varying vec2 vUv;
   varying vec3 vWorld;
   varying vec3 vNormal;
@@ -101,6 +117,9 @@ export const screenFrag = /* glsl */ `
     float fres = pow(1.0 - clamp(dot(N, V), 0.0, 1.0), 5.0);
     float pool = exp(-dot(vWorld.xy - uLight.xy, vWorld.xy - uLight.xy) / (2.0 * uLightSigma * uLightSigma));
     vec3 glass = vec3(0.0012 + 0.05 * fres) * (uLightGain * pool + uAmbient * 3.0);
+    // The softbox in the cover glass (Schlick, glass F0 0.04): a band of light and its broad glow.
+    vec2 sb = softbox(vWorld, reflect(-V, N), uSheen, uSheenAxis);
+    glass += vec3((0.04 + 0.96 * fres) * (uSheen.w * sb.x + uEnv * sb.y));
 
     vec3 col = (emission + glass) * edge;
     fragColor = vec4(col, vDepth);
@@ -117,6 +136,10 @@ export const bodyFrag = /* glsl */ `
   uniform float uAmbient;
   uniform float uSet;
   uniform vec3 uAlbedo;
+  uniform vec4 uSheen;
+  uniform vec3 uSheenAxis;
+  uniform float uEnv;
+  uniform float uRim;         // the softbox in the polished edge (metal), against the glass's
   varying vec2 vUv;
   varying vec3 vWorld;
   varying vec3 vNormal;
@@ -131,7 +154,15 @@ export const bodyFrag = /* glsl */ `
     float spec = pow(max(dot(N, H), 0.0), 140.0);
     float fres = pow(1.0 - clamp(dot(N, V), 0.0, 1.0), 4.0);
     vec3 col = uAlbedo * (uAmbient + diff * pool * uLightGain) + vec3(spec * 0.08 + fres * 0.025) * (pool * uLightGain + uAmbient);
-    fragColor = vec4(col * uSet, vDepth);
+    // The softbox: the bezel's face is glass (it continues the screen's reflection); the rounded edge is polished
+    // metal (F0 0.55), where the strip reads as a bright line running along the device. A highlight is not set:
+    // it is not sunk with the surface and the body (uSet).
+    float top = smoothstep(0.97, 0.995, N.z);
+    float F0 = mix(0.55, 0.04, top);
+    float Fb = F0 + (1.0 - F0) * pow(1.0 - clamp(dot(N, V), 0.0, 1.0), 5.0);
+    vec2 sb = softbox(vWorld, reflect(-V, N), uSheen, uSheenAxis);
+    vec3 refl = vec3(Fb * (uSheen.w * sb.x + uEnv * sb.y)) * mix(uRim, 1.0, top);
+    fragColor = vec4(col * uSet + refl, vDepth);
   }
 `;
 
@@ -267,6 +298,16 @@ export const upFrag = /* glsl */ `
 `;
 
 /** The film: aberration, bloom, exposure, shoulder, vignette, sRGB, grain, fade, overlay card, dither. */
+/** A dissolve: the outgoing shot's picture under the incoming one, mixed in linear light (before bloom and grade). */
+export const blendFrag = /* glsl */ `
+  layout(location = 0) out highp vec4 fragColor;
+  uniform sampler2D tA;
+  uniform sampler2D tB;
+  uniform float uK;
+  varying vec2 vUv;
+  void main() { fragColor = mix(texture(tA, vUv), texture(tB, vUv), uK); }
+`;
+
 export const finalFrag = /* glsl */ `
   layout(location = 0) out highp vec4 fragColor;
   ${common}

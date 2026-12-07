@@ -50,6 +50,8 @@ const SLIDERS: { key: keyof LookEdits; label: string; min: number; max: number; 
   { key: 'blur', label: 'Blur ×', min: 0, max: 3, step: 0.01, def: 1, mode: 'mul' },
   { key: 'pixelMask', label: 'Pixel mask ×', min: 0, max: 1, step: 0.01, def: 1, mode: 'mul' },
   { key: 'lightGain', label: 'Key light ×', min: 0, max: 3, step: 0.01, def: 1, mode: 'mul' },
+  { key: 'sheen', label: 'Softbox in the glass ×', min: 0, max: 3, step: 0.01, def: 1, mode: 'mul' },
+  { key: 'rim', label: 'Softbox in the edge ×', min: 0, max: 3, step: 0.01, def: 1, mode: 'mul' },
 ];
 
 /** The film module's export (a Film or a factory of its edits), the edits, and the film as edited right now. */
@@ -641,6 +643,7 @@ function updateInspector() {
     kv('Key light', `${Math.round(look.light.x)}, ${Math.round(look.light.y)} · σ ${Math.round(look.light.sigma)}`) +
     kv('Fade', look.fade.toFixed(2)) +
     kv('Set', (look.set ?? 1).toFixed(2)) +
+    kv('Softbox', look.sheen ? `${Math.round(look.sheen.x)}, ${Math.round(look.sheen.y)} · ${look.sheen.angle.toFixed(0)}° · ${look.sheen.gain.toFixed(2)}` : 'none') +
     kv('Output', `${width}×${height} · ${film.fps} fps`, false);
 }
 

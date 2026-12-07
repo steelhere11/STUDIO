@@ -129,9 +129,16 @@ export class FilmPlayer {
     const { width, height } = this.size;
     const shot = film.shotAt(t, width / height);
     const look = film.lookAt(t);
-    this.stage.apply(shot, look, width / height);
     // A film may keep its grain, dither and blur taps still (Film.stillNoise): a look choice, not a size one.
-    this.post.render(this.stage.scene, this.stage.camera, shot, look, film.stillNoise ? 0 : frameAt(film, t), overlay);
+    const seed = film.stillNoise ? 0 : frameAt(film, t);
+    // A dissolve: the outgoing shot first, into its own target; the incoming one mixes it under.
+    const under = film.shotUnder?.(t, width / height) ?? null;
+    if (under) {
+      this.stage.apply(under.shot, look, width / height);
+      this.post.renderUnder(this.stage.scene, this.stage.camera, under.shot, look, seed);
+    }
+    this.stage.apply(shot, look, width / height);
+    this.post.render(this.stage.scene, this.stage.camera, shot, look, seed, overlay, under ? under.k : 1);
   }
 
   /** RGBA bytes of the last frame, top row first. */

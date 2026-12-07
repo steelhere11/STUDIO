@@ -37,6 +37,9 @@ export const EASES: Record<EaseName, (k: number) => number> = {
   inOut: (k) => easeInOut(clamp(k), 2.4),
   out: (k) => easeOut(clamp(k), 2.4),
   in: (k) => easeIn(clamp(k), 2.4),
+  // Round 5 (owner: the films «too slow … out of pace»; Revolut's moves): quick off the mark, a long settle. Time is
+  // bent so the move peaks in its first quarter, then smootherstep keeps both ends soft (no jolt at the start).
+  snap: (k) => smoother(1 - Math.pow(1 - clamp(k), 2.2)),
 };
 
 export function blendPose(a: Pose, b: Pose, k: number): Pose {
@@ -85,6 +88,8 @@ export interface ShotList {
   shotIndexAt(t: number, aspect: number): number;
   poseAt(t: number, aspect?: number): Pose;
   shotAt(t: number, aspect?: number): Shot;
+  /** During a shot's dissolve: the outgoing shot, still moving, and the dissolve's progress (0 → 1). */
+  shotUnder(t: number, aspect?: number): { shot: Shot; k: number } | null;
 }
 
 export function shotList(spec: ShotListSpec): ShotList {
@@ -176,8 +181,8 @@ export function shotList(spec: ShotListSpec): ShotList {
     return i;
   }
 
-  /** The pose of shot i at t (t within or after its start). */
-  function poseOfShot(i: number, t: number, aspect: number, depth = 0): Pose {
+  /** The pose of shot i at t (t within or after its start; past its end only under a dissolve, `over` > 1). */
+  function poseOfShot(i: number, t: number, aspect: number, depth = 0, over = 1): Pose {
     const l = shots(formatOf(aspect));
     const s = l[i];
     const start = pose(s.pose, aspect);
@@ -190,7 +195,7 @@ export function shotList(spec: ShotListSpec): ShotList {
     if (!s.drift) return start;
     const end = l[i + 1]?.at ?? Infinity;
     if (!Number.isFinite(end) || end <= holdStart) return start;
-    return blendPose(start, pose(s.drift, aspect), clamp((t - holdStart) / (end - holdStart)));
+    return blendPose(start, pose(s.drift, aspect), clamp((t - holdStart) / (end - holdStart), 0, over));
   }
 
   function poseAt(t: number, aspect = 16 / 9): Pose {
@@ -198,7 +203,19 @@ export function shotList(spec: ShotListSpec): ShotList {
   }
 
   function shotAt(t: number, aspect = 16 / 9): Shot {
-    const p = poseAt(t, aspect);
+    return withBreath(poseAt(t, aspect), t, aspect);
+  }
+
+  function shotUnder(t: number, aspect = 16 / 9): { shot: Shot; k: number } | null {
+    const i = shotIndexAt(t, aspect);
+    const s = shots(formatOf(aspect))[i];
+    const d = s.dissolve ?? 0;
+    if (i === 0 || d <= 0 || (s.glide ?? 0) > 0 || t >= s.at + d) return null;
+    // The outgoing shot drifts on past its end for the length of the dissolve, at the speed it had.
+    return { shot: withBreath(poseOfShot(i - 1, t, aspect, 0, 4), t, aspect), k: smooth(clamp((t - s.at) / d)) };
+  }
+
+  function withBreath(p: Pose, t: number, aspect: number): Shot {
     const breath = (spec.breath ?? 1) * (fe(formatOf(aspect)).breath ?? 1);
     // A hand-held breath scaled to distance: the macro drifts a hair, the wide a little more.
     const s = (p.distance / 220) * breath;
@@ -212,5 +229,5 @@ export function shotList(spec: ShotListSpec): ShotList {
     };
   }
 
-  return { spec, shots, poseNames, pose, basePose, shotIndexAt, poseAt, shotAt };
+  return { spec, shots, poseNames, pose, basePose, shotIndexAt, poseAt, shotAt, shotUnder };
 }

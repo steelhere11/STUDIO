@@ -67,6 +67,16 @@ export interface Look {
    * so a frame's edge that passes the screen reads as darkness, not a table.
    */
   set?: number;
+  /**
+   * The studio's softbox, seen in the cover glass and the device's polished edge (round 5, the owner's «lighting
+   * effects»): a long strip light above the device. x, y: a point on its long axis, screen points; height: pt above the
+   * glass; angle: its long axis, degrees from the screen's x axis (y down); width: the strip's half-width (Gaussian
+   * its face is full to half of it, its soft edge gone by 1.5×; its broad glow is four times wider); gain: the strip's brightness (linear; 0 = none); env: its glow's.
+   * Reflections, so they slide over the glass as the camera moves. Absent = no softbox (films before round 5).
+   */
+  sheen?: { x: number; y: number; height: number; angle: number; width: number; gain: number; env: number };
+  /** The softbox in the device's metal edge, against the glass (1 = as bright as the glass would see it at F0 0.55). */
+  rim?: number;
   /** Max circle of confusion, fraction of frame height. */
   maxBlur: number;
   /** Depth band kept sharp around the focus, fraction of distance. */
@@ -115,6 +125,11 @@ export interface Film {
   /** The camera at t. `aspect` (width / height) lets a film reframe for 9:16 or 1:1. */
   shotAt(t: number, aspect?: number): Shot;
   lookAt(t: number): Look;
+  /**
+   * During a dissolve: the outgoing shot (still moving) and how far the dissolve has come (0 = all outgoing, 1 = all
+   * incoming, `shotAt`). Null when no dissolve plays at t.
+   */
+  shotUnder?(t: number, aspect?: number): { shot: Shot; k: number } | null;
   /** UI time shown at film time t (identity unless the film holds or retimes the UI). */
   uiAt?(t: number): number;
   overlayAt?(t: number): Overlay | null;

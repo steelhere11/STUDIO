@@ -38,8 +38,8 @@ export interface PoseEdit {
   blur?: number;
 }
 
-export type EaseName = 'linear' | 'smooth' | 'smoother' | 'inOut' | 'out' | 'in';
-export const EASE_NAMES: EaseName[] = ['smoother', 'smooth', 'inOut', 'out', 'in', 'linear'];
+export type EaseName = 'linear' | 'smooth' | 'smoother' | 'inOut' | 'out' | 'in' | 'snap';
+export const EASE_NAMES: EaseName[] = ['smoother', 'snap', 'smooth', 'inOut', 'out', 'in', 'linear'];
 
 /** One shot of a shot list: from `at` until the next shot starts. */
 export interface ShotSpec {
@@ -54,6 +54,11 @@ export interface ShotSpec {
   ease?: EaseName;
   /** A pose the camera creeps toward over the hold (linear). Keep it tiny: the owner found round 2 too busy. */
   drift?: string | null;
+  /**
+   * A shot that cuts in (no glide) may dissolve in instead: the outgoing shot keeps moving under it and fades out over
+   * this many seconds (round 5, after Revolut's product renders: short shots joined by quick dissolves).
+   */
+  dissolve?: number;
 }
 
 export interface ShotEdit {
@@ -62,6 +67,7 @@ export interface ShotEdit {
   glide?: number;
   ease?: EaseName;
   drift?: string | null;
+  dissolve?: number;
   label?: string;
   /** Leave this shot out. */
   removed?: boolean;
@@ -90,6 +96,10 @@ export interface LookEdits {
   blur?: number;
   pixelMask?: number;
   lightGain?: number;
+  /** The softbox in the glass (round 5): its strip and its glow. */
+  sheen?: number;
+  /** The softbox in the device's metal edge. */
+  rim?: number;
 }
 
 export interface CardEdits {
@@ -108,7 +118,7 @@ export interface FilmEdits {
   card?: CardEdits;
 }
 
-export const LOOK_KEYS: (keyof LookEdits)[] = ['exposure', 'bloom', 'grain', 'vignette', 'aberration', 'blur', 'pixelMask', 'lightGain'];
+export const LOOK_KEYS: (keyof LookEdits)[] = ['exposure', 'bloom', 'grain', 'vignette', 'aberration', 'blur', 'pixelMask', 'lightGain', 'sheen', 'rim'];
 
 /** True when the edits change nothing. */
 export function isEmpty(e: FilmEdits | undefined): boolean {
@@ -134,6 +144,12 @@ export function applyEdits(film: Film, edits: FilmEdits = {}, o: { mix?: boolean
         const s = film.shotAt(t, aspect);
         return { ...s, blur: s.blur * m('blur') };
       },
+      shotUnder: film.shotUnder
+        ? (t, aspect) => {
+            const u = film.shotUnder!(t, aspect);
+            return u && { ...u, shot: { ...u.shot, blur: u.shot.blur * m('blur') } };
+          }
+        : undefined,
       lookAt: (t) => {
         const l: Look = film.lookAt(t);
         return {
@@ -145,6 +161,8 @@ export function applyEdits(film: Film, edits: FilmEdits = {}, o: { mix?: boolean
           aberration: l.aberration * m('aberration'),
           pixelMask: l.pixelMask * m('pixelMask'),
           light: { ...l.light, gain: l.light.gain * m('lightGain') },
+          sheen: l.sheen && { ...l.sheen, gain: l.sheen.gain * m('sheen'), env: l.sheen.env * m('sheen') },
+          rim: (l.rim ?? 1) * m('rim'),
         };
       },
     };

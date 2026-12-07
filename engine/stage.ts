@@ -83,10 +83,14 @@ export class Stage {
   private readonly lightGain = { value: 1 };
   private readonly ambient = { value: 0.02 };
   private readonly setGain = { value: 1 };
+  private readonly sheen = { value: new THREE.Vector4(0, 0, 1000, 0) };
+  private readonly sheenAxis = { value: new THREE.Vector3(1, 0, 100) };
+  private readonly env = { value: 0 };
+  private readonly rim = { value: 1 };
 
   constructor(readonly spec: ScreenSpec, placeholder: THREE.Texture) {
     const { width: W, height: H, radius: R, bezel: B, thickness: T } = spec;
-    const shared = { uLight: this.lightUniform, uLightSigma: this.sigma, uLightGain: this.lightGain, uAmbient: this.ambient };
+    const shared = { uLight: this.lightUniform, uLightSigma: this.sigma, uLightGain: this.lightGain, uAmbient: this.ambient, uSheen: this.sheen, uSheenAxis: this.sheenAxis, uEnv: this.env };
 
     this.screenMat = new THREE.ShaderMaterial({
       glslVersion: THREE.GLSL3,
@@ -111,7 +115,7 @@ export class Stage {
       glslVersion: THREE.GLSL3,
       vertexShader: sceneVert,
       fragmentShader: bodyFrag,
-      uniforms: { ...shared, uSet: this.setGain, uAlbedo: { value: linear(0x0b0b0c) } },
+      uniforms: { ...shared, uSet: this.setGain, uRim: this.rim, uAlbedo: { value: linear(0x0b0b0c) } },
     });
     const bodyShape = roundRect(W + 2 * B, H + 2 * B, R + B);
     const bevel = 3;
@@ -167,6 +171,18 @@ export class Stage {
     this.lightGain.value = look.light.gain;
     this.ambient.value = look.ambient;
     this.setGain.value = look.set ?? 1;
+    const sh = look.sheen;
+    if (sh && (sh.gain > 0 || sh.env > 0)) {
+      const c = this.toWorld(sh.x, sh.y, sh.height);
+      const a = THREE.MathUtils.degToRad(sh.angle);
+      this.sheen.value.set(c.x, c.y, c.z, sh.gain);
+      this.sheenAxis.value.set(Math.cos(a), -Math.sin(a), sh.width);
+      this.env.value = sh.env;
+    } else {
+      this.sheen.value.w = 0;
+      this.env.value = 0;
+    }
+    this.rim.value = look.rim ?? 1;
     this.screenMat.uniforms.uMask.value = look.pixelMask;
     this.screenMat.uniforms.uGain.value = look.screenGain;
   }

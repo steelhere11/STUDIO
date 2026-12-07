@@ -9,6 +9,12 @@
  * little bit more motion»): the camera travels. It glides from part to part of the desk instead of cutting, drifts
  * as it holds (a slow push, a slow turn around the screen, a pan along the line), and glides back to the whole desk at
  * the end, so the loop has no cut at all: the last frame flows into the first.
+ *
+ * Round 5 (owner, 2026-12-07, after Revolut's product renders: «too slow … out of pace … the page and we as a company
+ * are faster … make the product feel more premium: the ideal pace … as well as some lighting effects»): the same path
+ * in 10 s instead of 17. Each move is quick off the mark and settles long (`snap`), each hold is shorter and keeps
+ * drifting, so something always travels. A softbox hangs over the desk: a long strip light seen in the glass and the
+ * screen's polished edge, sliding over them as the camera moves (and drifting itself, once per loop).
  */
 import type { FilmEdits } from '../../../../core/edits';
 import { defaultLook, type Film, type Look } from '../../../../core/film';
@@ -17,8 +23,8 @@ import { shotList, type Framed, type Framing } from '../../../../engine/shots';
 import { SCREEN, UI_DIR, layout } from './beats';
 
 const fps = 24;
-/** Five parts, five glides (the last one back to the start, so the loop wraps without a cut). */
-const duration = 17;
+/** Five parts, five glides (the last one back to the start, so the loop wraps without a cut). Round 4b: 17 s. */
+const duration = 10;
 
 const box = (name: string, fallback: Roi): Roi => layout[name] ?? fallback;
 const grow = (r: Roi, l: number, t: number, rr = l, b = t): Roi => ({ x: r.x - l, y: r.y - t, w: r.w + l + rr, h: r.h + t + b });
@@ -64,11 +70,11 @@ const LAND: Record<string, Framing> = {
   receivedOut: framed(grow(received, 150, 90, 330, 150), -12, 59, -2, 44, 0.055, { margin: 0.04 }),
   // Asistencia: 88 % over eight weeks, the two categories' rows of weeks.
   asistencia: framed(grow(asistencia, 6, 6), 6, 61, 2, 42, 0.05),
-  asistenciaB: framed(grow(asistencia, -20, -12, -4, -10), 10, 60, 3, 42, 0.05),
+  asistenciaB: framed(grow(asistencia, -44, -26, -12, -22), 12, 59, 3.5, 42, 0.05),
   // Esta semana: the week's days, today's practice and «Pasar lista», what comes next …
   semana: framed(grow(semana, 4, 4), 8, 60, 2, 42, 0.05),
   // … down the list to «Próximos».
-  semanaB: framed({ x: semana.x + 10, y: semana.y + 50, w: semana.w - 20, h: semana.h - 40 }, 5, 61, 1, 42, 0.05),
+  semanaB: framed({ x: semana.x + 24, y: semana.y + 80, w: semana.w - 48, h: semana.h - 90 }, 3, 61, 0.5, 42, 0.05),
 };
 
 /**
@@ -100,37 +106,39 @@ export default function escritorio(edits: FilmEdits = {}): Film {
     portrait: PORTRAIT,
     shots: [
       { id: 'desk', at: 0, pose: 'desk', drift: 'deskB' },
-      { id: 'cobranza', at: 2.8, pose: 'cobranza', glide: 1.3, ease: 'smoother', drift: 'cobranzaB' },
-      { id: 'received', at: 6, pose: 'received', glide: 1.2, ease: 'out', drift: 'receivedB' },
-      { id: 'out', at: 8.3, pose: 'receivedOut', glide: 1.0, ease: 'smoother' },
-      { id: 'asistencia', at: 9.3, pose: 'asistencia', glide: 2.0, ease: 'smoother', drift: 'asistenciaB' },
-      { id: 'semana', at: 12.4, pose: 'semana', glide: 1.2, ease: 'smoother', drift: 'semanaB' },
+      { id: 'cobranza', at: 1.4, pose: 'cobranza', glide: 0.8, ease: 'snap', drift: 'cobranzaB' },
+      { id: 'received', at: 3.2, pose: 'received', glide: 1.0, ease: 'snap', drift: 'receivedB' },
+      // From the macro across the desk: a quick dissolve (Revolut's way between two setups), not a long travel.
+      { id: 'asistencia', at: 4.9, pose: 'asistencia', dissolve: 0.4, drift: 'asistenciaB' },
+      { id: 'semana', at: 6.7, pose: 'semana', glide: 0.8, ease: 'snap', drift: 'semanaB' },
       // Back to the whole desk, arriving on the loop's first frame.
-      { id: 'back', at: 15.4, pose: 'desk', glide: 1.6, ease: 'smoother' },
+      { id: 'back', at: 8.8, pose: 'desk', glide: 1.2, ease: 'snap' },
     ],
-    // Portrait: the same path, the long travel (the macro's corner to Asistencia, across the desk) slower, since a
-    // narrow frame crosses more of its own width per point travelled.
+    // Portrait: the same path, the glides a little longer (a narrow frame crosses more of its own width per point).
     portraitShots: [
       { id: 'desk', at: 0, pose: 'desk', drift: 'deskB' },
-      { id: 'cobranza', at: 2.8, pose: 'cobranza', glide: 1.3, ease: 'smoother', drift: 'cobranzaB' },
-      { id: 'received', at: 6, pose: 'received', glide: 1.7, ease: 'out', drift: 'receivedB' },
-      { id: 'out', at: 8.3, pose: 'receivedOut', glide: 1.0, ease: 'smoother' },
-      { id: 'asistencia', at: 9.3, pose: 'asistencia', glide: 2.6, ease: 'smoother', drift: 'asistenciaB' },
-      { id: 'semana', at: 12.7, pose: 'semana', glide: 1.2, ease: 'smoother', drift: 'semanaB' },
-      { id: 'back', at: 14.9, pose: 'desk', glide: 2.1, ease: 'smoother' },
+      { id: 'cobranza', at: 1.4, pose: 'cobranza', glide: 0.9, ease: 'snap', drift: 'cobranzaB' },
+      { id: 'received', at: 3.0, pose: 'received', glide: 1.35, ease: 'snap', drift: 'receivedB' },
+      { id: 'asistencia', at: 4.9, pose: 'asistencia', dissolve: 0.4, drift: 'asistenciaB' },
+      { id: 'semana', at: 6.7, pose: 'semana', glide: 0.9, ease: 'snap', drift: 'semanaB' },
+      { id: 'back', at: 8.6, pose: 'desk', glide: 1.4, ease: 'snap' },
     ],
     loop: duration,
     edits: edits.camera,
   });
-  const lookAt = (): Look => ({
+  // The softbox: a long strip light over the desk at a slant, high above it; once per loop it drifts across and back
+  // (periodic in the loop's length, so the wrap stays seamless).
+  const lookAt = (t: number): Look => ({
     ...defaultLook,
     exposure: 1.55,
     light: { x: 700, y: 360, sigma: 1400, gain: 1.1 },
     ambient: 0.016,
     set: 0.15,
-    bloom: 0.45,
+    bloom: 0.5,
     grain: 0.025,
     vignette: 0.55,
+    sheen: { x: 720 + 380 * Math.sin((2 * Math.PI * t) / duration), y: 380, height: 1500, angle: -28, width: 80, gain: 0.5, env: 0.05 },
+    rim: 1.2,
   });
   return {
     id: 'hashmrk/escritorio',
@@ -141,21 +149,23 @@ export default function escritorio(edits: FilmEdits = {}): Film {
     uiDir: UI_DIR,
     markers: [
       { t: 0, label: 'Inicio' },
-      { t: 2.8, label: 'Cobranza' },
-      { t: 6, label: 'Recibido' },
-      { t: 9.3, label: 'Asistencia' },
-      { t: 12.4, label: 'Esta semana' },
-      { t: 15.4, label: 'Inicio' },
+      { t: 1.4, label: 'Cobranza' },
+      { t: 3.2, label: 'Recibido' },
+      { t: 4.9, label: 'Asistencia' },
+      { t: 6.7, label: 'Esta semana' },
+      { t: 8.8, label: 'Inicio' },
     ],
     cues: [],
     camera,
     shotAt: camera.shotAt,
+    shotUnder: camera.shotUnder,
     lookAt,
     loop: true,
     // The camera moves all the time now: per-frame grain reads as film over moving glass (a still pattern over a
     // moving picture reads as a dirty lens) and costs the encoder less (measured, docs/lessons.md).
     stillNoise: false,
-    motion: { moving: 1, max: 1.2, mean: 0.35 },
+    // Round 5: quicker moves (snap), shorter holds: faster than round 4b, still under round 2's (0.83 / 3.7).
+    motion: { moving: 1, max: 2.4, mean: 0.55 },
     formats: ['16:9', '21:9', '4:5'],
   };
 }

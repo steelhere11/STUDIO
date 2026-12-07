@@ -149,6 +149,7 @@ export class ShotsPanel {
           <button class="sh-name" title="Select and go to this shot (${(next - s.at).toFixed(2)} s long)">${i + 1}. ${esc(s.label ?? s.id)}${edited ? ' <i class="ed">●</i>' : ''}</button>
           <label title="Starts at (film seconds)">at <input class="sh-at mono" type="number" step="0.05" min="0" max="${film.duration}" value="${s.at.toFixed(2)}"></label>
           <label title="0 = a cut; more = the camera glides in over that many seconds">in <input class="sh-glide mono" type="number" step="0.05" min="0" max="5" value="${(s.glide ?? 0).toFixed(2)}"></label>
+          ${(s.glide ?? 0) > 0 || i === 0 ? '' : `<label title="0 = a hard cut; more = the shot before dissolves into this one over that many seconds">dissolve <input class="sh-dissolve mono" type="number" step="0.05" min="0" max="2" value="${(s.dissolve ?? 0).toFixed(2)}"></label>`}
           <button class="sh-x" title="Remove this shot">×</button>
           <select class="sh-pose" title="The frame it holds">${names.map((n) => opt(n, s.pose)).join('')}</select>
           <select class="sh-drift" title="A frame it creeps toward while it holds"><option value="">holds still</option>${names.map((n) => opt(n, s.drift ?? '').replace('>' + esc(n) + '<', '>→ ' + esc(n) + '<')).join('')}</select>
@@ -187,8 +188,9 @@ export class ShotsPanel {
         if (shots.length <= 1) return;
         this.patchShot(id, { removed: true });
       };
-      const num = (cls: string, k: 'at' | 'glide') => {
-        const i = row.querySelector(cls) as HTMLInputElement;
+      const num = (cls: string, k: 'at' | 'glide' | 'dissolve') => {
+        const i = row.querySelector(cls) as HTMLInputElement | null;
+        if (!i) return;
         i.onchange = () => {
           const v = Math.max(0, Math.min(film.duration, Number(i.value)));
           if (Number.isFinite(v)) this.patchShot(id, { [k]: Math.round(v * 1000) / 1000 });
@@ -196,6 +198,7 @@ export class ShotsPanel {
       };
       num('.sh-at', 'at');
       num('.sh-glide', 'glide');
+      num('.sh-dissolve', 'dissolve');
       const ease = row.querySelector('.sh-ease') as HTMLSelectElement | null;
       if (ease) ease.onchange = () => this.patchShot(id, { ease: ease.value as EaseName });
       (row.querySelector('.sh-pose') as HTMLSelectElement).onchange = (e) => this.patchShot(id, { pose: (e.target as HTMLSelectElement).value });

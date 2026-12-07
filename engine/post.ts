@@ -1,7 +1,7 @@
 import * as THREE from 'three';
 
 import type { Look, Shot } from '../core/film';
-import { dofFrag, downFrag, finalFrag, fullscreenVert, upFrag } from './shaders';
+import { blendFrag, dofFrag, downFrag, finalFrag, fullscreenVert, upFrag } from './shaders';
 
 export interface Quality {
   /** Depth-of-field taps per pixel (256 for finals, fewer for drafts). */
@@ -38,6 +38,10 @@ function target(w: number, h: number, opts: { samples?: number; depth?: boolean 
 export class Post {
   private sceneRT!: THREE.WebGLRenderTarget;
   private dofRT!: THREE.WebGLRenderTarget;
+  /** A dissolve's outgoing picture, and the two mixed. */
+  private underRT!: THREE.WebGLRenderTarget;
+  private mixRT!: THREE.WebGLRenderTarget;
+  private readonly blendMat: THREE.ShaderMaterial;
   private bloomDown: THREE.WebGLRenderTarget[] = [];
   private bloomUp: THREE.WebGLRenderTarget[] = [];
   private readonly quad: THREE.Mesh;
@@ -67,6 +71,7 @@ export class Post {
       uTaps: { value: quality.taps },
     });
     this.downMat = mat(downFrag, { tSrc: { value: null }, uTexel: { value: new THREE.Vector2() }, uKaris: { value: 0 } });
+    this.blendMat = mat(blendFrag, { tA: { value: null }, tB: { value: null }, uK: { value: 1 } });
     this.upMat = mat(upFrag, { tSrc: { value: null }, tBase: { value: null }, uTexel: { value: new THREE.Vector2() }, uRadius: { value: 1 } });
     this.finalMat = mat(finalFrag, {
       tColor: { value: null },
@@ -94,6 +99,8 @@ export class Post {
     this.dispose();
     this.sceneRT = target(w, h, { samples: this.quality.msaa, depth: true });
     this.dofRT = target(w, h);
+    this.underRT = target(w, h);
+    this.mixRT = target(w, h);
     this.bloomDown = [];
     this.bloomUp = [];
     let bw = w;
@@ -123,10 +130,19 @@ export class Post {
     this.renderer.render(this.quad, this.orth);
   }
 
-  render(scene: THREE.Scene, camera: THREE.Camera, shot: Shot, look: Look, frame: number, overlay: { texture: THREE.Texture | null; opacity: number }) {
+  /**
+   * A dissolve's outgoing shot: rendered (scene and depth of field) into its own target before `render` draws the
+   * incoming one, which then mixes it under by `k` (the incoming shot's share).
+   */
+  renderUnder(scene: THREE.Scene, camera: THREE.Camera, shot: Shot, look: Look, frame: number) {
+    this.layer(scene, camera, shot, look, frame, this.underRT);
+    this.under = true;
+  }
+  private under = false;
+
+  private layer(scene: THREE.Scene, camera: THREE.Camera, shot: Shot, look: Look, frame: number, out: THREE.WebGLRenderTarget) {
     const r = this.renderer;
     const { width: w, height: h } = this;
-
     // 1. Scene, linear HDR, depth in alpha. Clear alpha is far away.
     r.setRenderTarget(this.sceneRT);
     r.setClearColor(0x000000, 1);
@@ -143,10 +159,24 @@ export class Post {
     d.uInFocus.value = look.inFocus;
     d.uMaxR.value = shot.blur > 0 ? h * 0.5 * look.maxBlur : 0;
     d.uSeed.value = frame % 64;
-    this.pass(this.dofMat, this.dofRT);
+    this.pass(this.dofMat, out);
+  }
+
+  render(scene: THREE.Scene, camera: THREE.Camera, shot: Shot, look: Look, frame: number, overlay: { texture: THREE.Texture | null; opacity: number }, dissolve = 1) {
+    const { width: w, height: h } = this;
+    this.layer(scene, camera, shot, look, frame, this.dofRT);
+    let color = this.dofRT;
+    if (this.under) {
+      this.under = false;
+      this.blendMat.uniforms.tA.value = this.underRT.texture;
+      this.blendMat.uniforms.tB.value = this.dofRT.texture;
+      this.blendMat.uniforms.uK.value = dissolve;
+      this.pass(this.blendMat, this.mixRT);
+      color = this.mixRT;
+    }
 
     // 3. Bloom: down the chain, then back up adding each level.
-    let src: THREE.Texture = this.dofRT.texture;
+    let src: THREE.Texture = color.texture;
     let sw = w;
     let sh = h;
     this.bloomDown.forEach((rt, i) => {
@@ -171,7 +201,7 @@ export class Post {
 
     // 4. Grade to the canvas.
     const f = this.finalMat.uniforms;
-    f.tColor.value = this.dofRT.texture;
+    f.tColor.value = color.texture;
     f.tBloom.value = up;
     f.uRes.value.set(w, h);
     f.uExposure.value = look.exposure;
@@ -191,6 +221,8 @@ export class Post {
   dispose() {
     this.sceneRT?.dispose();
     this.dofRT?.dispose();
+    this.underRT?.dispose();
+    this.mixRT?.dispose();
     for (const rt of [...this.bloomDown, ...this.bloomUp]) rt.dispose();
   }
 }
