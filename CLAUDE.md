@@ -14,7 +14,7 @@ rulings and what we learned; add to it).
 - `engine/` — browser runtime (plus pure three.js math Node can use): `shots.ts` (the camera as a shot list: poses, shots, cuts and glides, edits applied), `framing.ts` (coverage and fit-by-content), `motion.ts` (image speed, motion stats and targets), `stage.ts` (the phone on its surface), `shaders.ts`, `post.ts`, `player.ts` (renders any t), `frames.ts` (captured UI as textures), `audio/` (offline score engine and voices), `films.ts` (discovers `projects/*/films/*/film.ts`, loads edits.json), `render-entry.ts` (the headless render page).
 - `studio/` + `index.html` — the studio, which is also the owner's editor: `main.ts` (preview, transport, timeline with a Shots lane, Look tab), `store.ts` (the edits: draft, save, undo), `panels.ts` (Shots, Card, Render tabs), `mixer.ts` (Mixer tab). Its server side is `tools/lib/studio-api.ts` (a Vite plugin: edits.json load/save, render jobs from `tools/lib/jobs.ts`, deliveries).
 - `tools/` — Node CLIs: `capture` (UI frames from the real app), `score` (mix, stems, master), `listen` (the listening report), `coverage` (screen vs set per frame), `motion` (camera motion vs the targets), `sheet` (contact sheet), `card` (HTML cards → PNG, `--film` for a film's own card), `render` (frames → PNG sequence), `encode` (deliverables), `film` (all of it), `check` (types, framing, motion, determinism).
-- `projects/<project>/` — everything project-specific: `set/` (how to run the real app with demo data), `films/<film>/` (film.ts, beats.ts, score.ts, layout.json, `ui/` — the captured UI frames, in git — and the owner's `edits.json`), `cards/`, `brand/`, `sounds/` (with credits).
+- `projects/<project>/` — everything project-specific: `set/` (how to run the real app with demo data: the phone app's web export; `set/receipt` and `set/desk` run the web app, `next dev`, on a local fake Supabase), `landing/kit.json` (the landing page's media), `films/<film>/` (film.ts, beats.ts, score.ts, layout.json, `ui/` — the captured UI frames, in git — and the owner's `edits.json`), `cards/`, `brand/`, `sounds/` (with credits).
 - `out/` — generated (gitignored): `out/<project>/<film>/{audio,cards,<format>/frames,deliver}`.
 - `docs/studio-guide.md` — the owner's guide to editing films in the studio (the hosted page and the local setup, every tab, saving).
 - The **hosted studio**: `npm run studio:hosted` builds `dist-hosted/` (`tools/lib/hosted.ts` copies the captures, sounds, brand files and review copies; `engine/assets.ts` makes every fetch relative; `studio/persist.ts` saves edits to the page's database). It is published as the owner's claude.ai page; its slug, and how to read their saved edits, are in `docs/next-session.md`.
@@ -53,6 +53,10 @@ npm run score -- --film hashmrk/pago --mix projects/hashmrk/films/pago/mix-round
 npm run card -- --film hashmrk/pago                     # the film's end card, with the saved words, 16:9 + 9:16
 npm run render -- --film hashmrk/pago --quality preview --scale 0.5 --draft && npm run encode -- --film hashmrk/pago --preset draft
 npm run check                                           # types, framing gate (set ≤ 5%), motion targets, determinism
+npx tsx projects/hashmrk/set/desk/open.ts [/dashboard/team/<id>/…]   # the desk set: a settled Escritorio page, every request answered
+npm run capture -- --film hashmrk/escritorio            # the desk's UI (starts the stub and next dev itself)
+npm run web -- --film hashmrk/escritorio --format 4:5 --name escritorio-4x5 --width 864 --budget 1800 --out out/hashmrk/landing
+npm run kit -- --kit projects/hashmrk/landing/kit.json  # every landing film × format → MP4 + WebM + posters + manifest.json
 ```
 
 `STUDIO_GPU=1` asks headless Chromium for the machine's GPU (much faster on a workstation); without it, it renders in software (SwiftShader), which is what cloud sessions use.

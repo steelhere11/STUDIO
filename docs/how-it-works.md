@@ -26,10 +26,28 @@ Output: `out/<film>/ui/` — PNGs at the screen's device scale (393 × 852 pt ×
 3 = 1179 × 2556), deduplicated (a still UI is one file), plus `manifest.json`
 mapping each UI frame to a file.
 
+**The desk set** (round 4, `projects/hashmrk/set/desk/`): the web app
+(`apps/web`, «Escritorio») renders its pages on the server, where Playwright
+can't route, so the set runs the real Next app (`next dev`) with its Supabase
+URL pointed at a local stub (`../receipt/stub.ts` with `desk/fixtures.ts`):
+the coach's session is an ES256 token the stub signs and publishes as its
+JWKS (the app verifies it twice), the server's Date is shifted to the set's
+moment (`clock.cjs`), and every read the desk makes — the request context,
+the money (`get_balances_page`, `get_finance_desk`, the overview), the
+calendar, the attendance grid, «Por hacer» — is answered from one club model
+(`desk/club.ts`) derived from the native set's books, so the desk and the
+phone show the same club and the same figures. `desk/open.ts` opens any desk
+page at 1440 × 900 pt at 2× (a laptop), night, clock frozen;
+`desk/serve.ts` + `desk/dev.ts` + `desk/discover.ts` are the loop for adding
+a page (run it, see what was refused, answer it).
+
 ## 2. The stage
 
 World units are points. The screen lies in the XY plane facing +Z on a phone
-body (bezel, rounded slab, bevel) on a dark surface. The camera comes from a
+body (bezel, rounded slab, bevel) on a dark surface. Any screen works: the
+film's `ScreenSpec` sets its size, pixel density, corners, bezel and depth
+(the phone: 393 × 852 pt at 3×, radius 54; the laptop of «Escritorio»:
+1440 × 900 pt at 2×, radius 10, bezel 14), and the subpixel grid follows it. The camera comes from a
 `Shot`: target (screen points), distance, azimuth, elevation, roll, focal
 length on a 36 mm film back, focus, blur. Image "up" is always the far side of
 the phone, so no pose is degenerate.
@@ -157,7 +175,17 @@ and `encode --preset draft` makes its MP4: a quick look that never overwrites
 the finals.
 
 `tools/render.ts` opens `render.html` headless, renders each frame, reads it
-back and writes a PNG (resumable by range). `tools/encode.ts` makes the
+back and writes a PNG (resumable by range).
+
+**Web media** (round 4): `npm run web` encodes one film × format for a web
+page (muted MP4 H.264 + two-pass VP9 WebM, each brought under a byte budget by
+stepping its CRF; AVIF/WebP/JPEG posters from a chosen frame; the loop's seam
+measured against the film's own frame steps and cuts). `npm run kit` does it
+for every film a project's `kit.json` lists and writes a `manifest.json`
+(hashmrk's landing kit: `projects/hashmrk/landing/kit.json`). A film for the
+web sets `loop: true` (a shot list's breath becomes periodic in its length:
+`wanderLoop`) and `stillNoise: true` (grain, dither and the blur's tap
+rotation hold still: per-frame noise was most of what the encoder spent). `tools/encode.ts` makes the
 master (H.264 High CRF 16, AAC 320k, BT.709 tags; film grain is costly to encode, so masters run ~5 MB a second), a social cut (audio at −14
 LUFS) and a hero loop (muted, small MP4 + VP9 WebM + poster).
 
