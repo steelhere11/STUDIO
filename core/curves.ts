@@ -72,5 +72,19 @@ export function wander(t: number, seed = 0, rate = 1): number {
   );
 }
 
+/**
+ * `wander` made periodic in `period` seconds (a loop's length): each sine runs a whole number of cycles per period,
+ * each at least one more than the last, as close to wander's own rates as whole cycles allow. wanderLoop(0) ===
+ * wanderLoop(period), with the same slope, so a loop's last frame flows into its first.
+ */
+export function wanderLoop(t: number, period: number, seed = 0, rate = 1): number {
+  const s = seed * 12.9898;
+  const w = (2 * Math.PI) / period;
+  const n1 = Math.max(1, Math.round((0.73 * rate) / w));
+  const n2 = Math.max(n1 + 1, Math.round((1.37 * rate) / w));
+  const n3 = Math.max(n2 + 1, Math.round((2.11 * rate) / w));
+  return 0.5 * Math.sin(t * n1 * w + s) + 0.3 * Math.sin(t * n2 * w + s * 1.7 + 1.3) + 0.2 * Math.sin(t * n3 * w + s * 2.3 + 2.1);
+}
+
 /** Numeric derivative of any curve, for "the camera's speed" and other cues. */
 export const speedOf = (f: (t: number) => number, t: number, h = 1 / 240) => (f(t + h) - f(t - h)) / (2 * h);

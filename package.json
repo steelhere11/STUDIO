@@ -20,7 +20,8 @@
     "motion": "tsx tools/motion.ts",
     "hashmrk:receipt": "tsx projects/hashmrk/set/receipt/open.ts",
     "studio:hosted": "vite build --mode hosted",
-    "proxies": "tsx tools/proxies.ts"
+    "proxies": "tsx tools/proxies.ts",
+    "web": "tsx tools/web.ts"
   },
   "dependencies": {
     "three": "^0.187.0"

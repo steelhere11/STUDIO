@@ -1,4 +1,4 @@
-import { clamp, easeIn, easeInOut, easeOut, lerp, smooth, smoother, wander } from '../core/curves';
+import { clamp, easeIn, easeInOut, easeOut, lerp, smooth, smoother, wander, wanderLoop } from '../core/curves';
 import { formatOf, type EaseName, type FormatCameraEdits, type FormatKey, type ShotSpec, type CameraEdits, type PoseEdit } from '../core/edits';
 import type { ScreenSpec, Shot } from '../core/film';
 import { fit, type Roi } from './framing';
@@ -64,6 +64,8 @@ export interface ShotListSpec {
   portraitShots?: ShotSpec[];
   /** Hand-held breath scale (1 = a hair in macro, a little more wide). */
   breath?: number;
+  /** A loop's length, seconds: the breath becomes periodic in it, so the last frame flows into the first. */
+  loop?: number;
   edits?: CameraEdits;
 }
 
@@ -200,11 +202,12 @@ export function shotList(spec: ShotListSpec): ShotList {
     const breath = (spec.breath ?? 1) * (fe(formatOf(aspect)).breath ?? 1);
     // A hand-held breath scaled to distance: the macro drifts a hair, the wide a little more.
     const s = (p.distance / 220) * breath;
+    const w = spec.loop ? (u: number, seed: number, rate: number) => wanderLoop(u, spec.loop!, seed, rate) : wander;
     return {
       ...p,
-      target: { x: p.target.x + wander(t, 1, 0.6) * 0.9 * s, y: p.target.y + wander(t, 2, 0.5) * 0.9 * s },
-      azimuth: p.azimuth + wander(t, 3, 0.4) * 0.6 * breath,
-      elevation: p.elevation + wander(t, 4, 0.35) * 0.4 * breath,
+      target: { x: p.target.x + w(t, 1, 0.6) * 0.9 * s, y: p.target.y + w(t, 2, 0.5) * 0.9 * s },
+      azimuth: p.azimuth + w(t, 3, 0.4) * 0.6 * breath,
+      elevation: p.elevation + w(t, 4, 0.35) * 0.4 * breath,
       focus: p.distance,
     };
   }

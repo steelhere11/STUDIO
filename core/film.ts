@@ -124,6 +124,13 @@ export interface Film {
   camera?: CameraModel;
   /** The end card: an HTML page rendered to one PNG per format (`npm run card -- --film <id>`). */
   card?: CardSpec;
+  /**
+   * Keep the film's noise (grain, dither, the blur's tap rotation) the same in every frame. For web loops: a
+   * pattern that changes every frame costs a video encoder most of its bits, and in a held frame it reads the same.
+   */
+  stillNoise?: boolean;
+  /** The film loops: its last frame flows into its first (the camera's breath is periodic in `duration`). */
+  loop?: boolean;
 }
 
 /** What the studio needs to know of a shot-list camera (implemented by `engine/shots.ts`). */

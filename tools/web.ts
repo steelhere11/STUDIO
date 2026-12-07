@@ -1,0 +1,135 @@
+/**
+ * Landing-page media from rendered frames: a muted H.264 MP4 and a VP9 WebM, each brought under a byte budget, a
+ * poster (JPEG, WebP and AVIF) from a chosen frame, and a report of how the loop closes.
+ *
+ *   npm run web -- --film hashmrk/escritorio [--format 16:9] --name desk-loop --width 1600
+ *                  [--budget 1200] [--webm-budget 900] [--poster 0] [--out dir] [--from 0 --to 8] [--draft]
+ *
+ * --budget is KB per file (the MP4; the WebM takes --webm-budget or the same). The encoder starts at a high quality and
+ * steps the CRF up until the file fits; the report prints each file's size, its CRF and its bitrate. The video gets a
+ * keyframe on its first frame and every 2 s, no audio track, BT.709 tags, faststart (the MP4 plays while it loads).
+ *
+ * The loop report compares the last frame with the first (mean absolute difference, 0–255) against the film's own
+ * frame-to-frame changes: a seam no bigger than an ordinary step is invisible when the video wraps.
+ */
+import { existsSync, mkdirSync, readFileSync, readdirSync, statSync } from 'node:fs';
+import { join } from 'node:path';
+
+import { loadFilmNode } from './lib/films';
+import { args, ffmpeg } from './lib/session';
+
+const color = ['-colorspace', 'bt709', '-color_primaries', 'bt709', '-color_trc', 'bt709', '-color_range', 'tv'];
+const to709 = 'scale=out_color_matrix=bt709:out_range=tv';
+const kb = (f: string) => statSync(f).size / 1024;
+
+export type WebOptions = {
+  film: string;
+  format?: string;
+  name?: string;
+  width?: number;
+  budgetKb?: number;
+  webmBudgetKb?: number;
+  poster?: number;
+  out?: string;
+  from?: number;
+  to?: number;
+  draft?: boolean;
+};
+
+async function fit(label: string, start: number, stop: number, step: number, budget: number | undefined, run: (crf: number) => Promise<string>) {
+  let crf = start;
+  let file = await run(crf);
+  while (budget && kb(file) > budget && crf + step <= stop) {
+    crf += step;
+    file = await run(crf);
+  }
+  const over = budget && kb(file) > budget;
+  console.log(`  ${label} ${file} · ${kb(file).toFixed(0)} KB · CRF ${crf}${over ? `  OVER the ${budget} KB budget at the lowest quality tried` : ''}`);
+  return { file, crf, kb: kb(file), over: !!over };
+}
+
+/** Mean absolute difference (0–255) between two images, through ffmpeg (both scaled to `w` wide, gray). */
+async function diff(a: string, b: string, w = 480): Promise<number> {
+  const log = await ffmpeg(
+    ['-i', a, '-i', b, '-filter_complex', `[0]scale=${w}:-2,format=gray[x];[1]scale=${w}:-2,format=gray[y];[x][y]blend=all_mode=difference,signalstats,metadata=print:key=lavfi.signalstats.YAVG`, '-f', 'null', '-'],
+    { quiet: true },
+  );
+  const m = /YAVG=([\d.]+)/.exec(log);
+  return m ? Number(m[1]) : NaN;
+}
+
+export async function webMedia(o: WebOptions) {
+  const film = await loadFilmNode(o.film);
+  const format = (o.format ?? '16:9').replace(':', 'x');
+  const framesDir = join('out', o.film, o.draft ? `${format}-draft` : format, 'frames');
+  if (!existsSync(framesDir)) throw new Error(`No frames in ${framesDir}: npm run render -- --film ${o.film} --format ${o.format ?? '16:9'} first.`);
+  const pngs = readdirSync(framesDir).filter((f) => f.endsWith('.png')).sort();
+  const first = Math.round((o.from ?? 0) * film.fps);
+  const last = o.to !== undefined ? Math.round(o.to * film.fps) - 1 : Number(pngs.at(-1)!.slice(0, 5));
+  const count = last - first + 1;
+  const fps = String(film.fps);
+  const name = o.name ?? `${o.film.replace('/', '-')}-${format}`;
+  const dir = o.out ?? join('out', o.film, 'deliver', 'web');
+  mkdirSync(dir, { recursive: true });
+  const width = o.width ?? 1600;
+  const input = ['-framerate', fps, '-start_number', String(first), '-i', join(framesDir, '%05d.png'), '-frames:v', String(count), '-an'];
+  const gop = String(film.fps * 2);
+  console.log(`web ${o.film} ${format}: frames ${first}–${last} (${(count / film.fps).toFixed(2)} s) → ${dir}/${name}.* at ${width} px`);
+
+  const mp4 = await fit('mp4 ', 20, 34, 1, o.budgetKb, async (crf) => {
+    const f = join(dir, `${name}.mp4`);
+    await ffmpeg(['-y', ...input, '-vf', `scale=${width}:-2:flags=lanczos,${to709}`, '-c:v', 'libx264', '-profile:v', 'high', '-level:v', '4.1', '-crf', String(crf), '-preset', 'veryslow', '-tune', 'film', '-g', gop, '-keyint_min', gop, '-sc_threshold', '0', '-pix_fmt', 'yuv420p', ...color, '-tag:v', 'avc1', '-movflags', '+faststart', f]);
+    return f;
+  });
+  const webm = await fit('webm', 30, 50, 2, o.webmBudgetKb ?? o.budgetKb, async (crf) => {
+    const f = join(dir, `${name}.webm`);
+    const common = ['-vf', `scale=${width}:-2:flags=lanczos`, '-c:v', 'libvpx-vp9', '-b:v', '0', '-crf', String(crf), '-row-mt', '1', '-g', gop, '-pix_fmt', 'yuv420p', ...color];
+    await ffmpeg(['-y', ...input, ...common, '-pass', '1', '-deadline', 'good', '-cpu-used', '4', '-passlogfile', join(dir, `${name}-vp9`), '-f', 'null', '-']);
+    await ffmpeg(['-y', ...input, ...common, '-pass', '2', '-deadline', 'good', '-cpu-used', '1', '-auto-alt-ref', '1', '-lag-in-frames', '25', '-passlogfile', join(dir, `${name}-vp9`), f]);
+    return f;
+  });
+
+  // The poster: the frame the reduced-motion visitor sees, and what shows while the video loads.
+  const posterFrame = join(framesDir, `${String(first + Math.round((o.poster ?? 0) * film.fps)).padStart(5, '0')}.png`);
+  const poster = { jpg: join(dir, `${name}-poster.jpg`), webp: join(dir, `${name}-poster.webp`), avif: join(dir, `${name}-poster.avif`) };
+  await ffmpeg(['-y', '-i', posterFrame, '-vf', `scale=${width}:-2:flags=lanczos`, '-q:v', '3', poster.jpg]);
+  await ffmpeg(['-y', '-i', posterFrame, '-vf', `scale=${width}:-2:flags=lanczos`, '-c:v', 'libwebp', '-quality', '82', poster.webp]);
+  await ffmpeg(['-y', '-i', posterFrame, '-vf', `scale=${width}:-2:flags=lanczos,format=yuv420p`, '-c:v', 'libaom-av1', '-still-picture', '1', '-crf', '30', '-cpu-used', '4', poster.avif]);
+  for (const [k, f] of Object.entries(poster)) console.log(`  poster.${k} ${f} · ${kb(f).toFixed(0)} KB`);
+
+  // The seam: last → first against the film's ordinary steps (sampled through the whole range).
+  const frameFile = (i: number) => join(framesDir, `${String(i).padStart(5, '0')}.png`);
+  const seam = await diff(frameFile(last), frameFile(first));
+  const steps: number[] = [];
+  for (let i = first; i < last; i += Math.max(1, Math.floor(count / 24))) steps.push(await diff(frameFile(i), frameFile(i + 1)));
+  steps.sort((a, b) => a - b);
+  const median = steps[Math.floor(steps.length / 2)];
+  const p90 = steps[Math.floor(steps.length * 0.9)];
+  console.log(`  loop seam ${seam.toFixed(2)} (0–255 mean) · ordinary steps: median ${median.toFixed(2)}, p90 ${p90.toFixed(2)}${seam > p90 * 1.5 + 0.5 ? '  ← the wrap shows (a cut or a jump)' : ''}`);
+  return { mp4, webm, poster, seam, median, p90 };
+}
+
+if (process.argv[1]?.endsWith('web.ts')) {
+  const a = args();
+  if (!a.film) {
+    console.error('usage: npm run web -- --film <project/film> [--format 16:9] [--name n] [--width 1600] [--budget KB] [--webm-budget KB] [--poster s] [--out dir] [--from s --to s] [--draft]');
+    process.exit(1);
+  }
+  const n = (k: string) => (a[k] !== undefined ? Number(a[k]) : undefined);
+  webMedia({
+    film: a.film,
+    format: a.format,
+    name: a.name,
+    width: n('width'),
+    budgetKb: n('budget'),
+    webmBudgetKb: n('webm-budget'),
+    poster: n('poster'),
+    out: a.out,
+    from: n('from'),
+    to: n('to'),
+    draft: a.draft !== undefined,
+  }).catch((e) => {
+    console.error(e);
+    process.exit(1);
+  });
+}
