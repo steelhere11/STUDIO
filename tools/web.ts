@@ -36,11 +36,17 @@ export type WebOptions = {
   draft?: boolean;
 };
 
-async function fit(label: string, start: number, stop: number, step: number, budget: number | undefined, run: (crf: number) => Promise<string>) {
+async function fit(label: string, start: number, stop: number, step: number, budget: number | undefined, halving: number, run: (crf: number) => Promise<string>) {
   let crf = start;
   let file = await run(crf);
   while (budget && kb(file) > budget && crf + step <= stop) {
-    crf += step;
+    // Jump most of the way at once, then single steps. `halving` is how many CRF steps halve the size, measured on these
+    // films (round 4b, the desk at 1600 px): x264 ~3.9 (20 → 26: 7672 → 2614 KB), VP9 ~10 (30 → 32: 3359 → 2936 KB).
+    // A 6-CRF guess for x264 jumped 20 → 29 and landed at 73 % of the budget. The jump is rounded down, so it stops
+    // short of the CRF that fits rather than past it: 2–4 encodes a file instead of 5–8.
+    console.log(`  ${label} CRF ${crf}: ${kb(file).toFixed(0)} KB, over ${budget} KB`);
+    const jump = Math.max(step, Math.floor((halving * Math.log2(kb(file) / budget)) / step) * step);
+    crf = Math.min(stop, crf + jump);
     file = await run(crf);
   }
   const over = budget && kb(file) > budget;
@@ -79,12 +85,12 @@ export async function webMedia(o: WebOptions) {
   const gop = String(film.fps * 2);
   console.log(`web ${o.film} ${format}: frames ${first}–${last} (${(count / film.fps).toFixed(2)} s) → ${dir}/${name}.* at ${width} px`);
 
-  const mp4 = await fit('mp4 ', 20, 34, 1, o.budgetKb, async (crf) => {
+  const mp4 = await fit('mp4 ', 20, 34, 1, o.budgetKb, 4, async (crf) => {
     const f = join(dir, `${name}.mp4`);
     await ffmpeg(['-y', ...input, '-vf', `${trim}scale=${width}:-2:flags=lanczos,${to709}`, '-c:v', 'libx264', '-profile:v', 'high', '-level:v', '4.1', '-crf', String(crf), '-preset', 'veryslow', '-tune', 'film', '-g', gop, '-keyint_min', gop, '-sc_threshold', '0', '-pix_fmt', 'yuv420p', ...color, '-tag:v', 'avc1', '-movflags', '+faststart', f]);
     return f;
   });
-  const webm = await fit('webm', 30, 50, 2, o.webmBudgetKb ?? o.budgetKb, async (crf) => {
+  const webm = await fit('webm', 30, 50, 2, o.webmBudgetKb ?? o.budgetKb, 9, async (crf) => {
     const f = join(dir, `${name}.webm`);
     const common = ['-vf', `${trim}scale=${width}:-2:flags=lanczos`, '-c:v', 'libvpx-vp9', '-b:v', '0', '-crf', String(crf), '-row-mt', '1', '-g', gop, '-pix_fmt', 'yuv420p', ...color];
     // Two passes with the same settings (libvpx refuses a second pass whose lookahead differs from the first's).
@@ -123,7 +129,8 @@ export async function webMedia(o: WebOptions) {
   const smooth = seam <= p90 * 1.5 + 0.5;
   const verdict = smooth ? 'seamless (no bigger than an ordinary step)' : cuts.length && seam <= cutMax * 1.25 ? `a cut, like the film's own (its cuts: ${cuts.map((c) => c.toFixed(1)).join(', ')})` : '← the wrap shows: a jump the film does not make elsewhere';
   console.log(`  loop seam ${seam.toFixed(2)} (0–255 mean) · ordinary steps: median ${median.toFixed(2)}, p90 ${p90.toFixed(2)} · ${verdict}`);
-  return { mp4, webm, poster, seam, median, p90, cuts };
+  const wrap = smooth ? 'seamless' : cuts.length && seam <= cutMax * 1.25 ? "a cut, like the film's own cuts" : 'a visible jump';
+  return { mp4, webm, poster, seam, median, p90, cuts, wrap };
 }
 
 if (process.argv[1]?.endsWith('web.ts')) {

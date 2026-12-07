@@ -57,6 +57,7 @@ npx tsx projects/hashmrk/set/desk/open.ts [/dashboard/team/<id>/…]   # the des
 npm run capture -- --film hashmrk/escritorio            # the desk's UI (starts the stub and next dev itself)
 npm run web -- --film hashmrk/escritorio --format 4:5 --name escritorio-4x5 --width 864 --budget 1800 --out out/hashmrk/landing
 npm run kit -- --kit projects/hashmrk/landing/kit.json  # every landing film × format → MP4 + WebM + posters + manifest.json
+tools/lanes.sh "hashmrk/escritorio 21:9 408" "hashmrk/hero 4:5 192" &   # one render lane; start one per core with the same jobs: they share 48-frame chunks
 ```
 
 `STUDIO_GPU=1` asks headless Chromium for the machine's GPU (much faster on a workstation); without it, it renders in software (SwiftShader), which is what cloud sessions use.

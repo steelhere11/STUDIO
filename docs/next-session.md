@@ -40,6 +40,30 @@ branch `claude/tranche-p-build` of flag-manager, pages «Klubu Landing 32–36»
 - **Open for the owner**: the brand (no frame shows one; rename nothing until they rule), the demo club («Halcones
   Flag» in the films vs the page's «TU EQUIPO», whose tour plays «vs Halcones»), the band's Spanish lines (drafts).
 
+## Round 4b (2026-12-07): the owner's review of round 4 — state
+
+The owner: «you took too literally the too much movement … I would like a little bit more»; the phone film (pago)
+is liked better; the desktop film's frames and screens are liked but its transitions are «flat and sudden». Three
+notes on Landing 36 for the landing session: the grain «too pixelated», the scroll-tied tour «a whole different
+approach», the desktop films «don't even fill the screen … cropped». Done:
+
+- **Films**: `escritorio` glides with no cut (17 s, seamless loop), its own motion targets (`Film.motion`); the hero
+  loops orbit about twice as wide; a **21:9** format (2240 × 960) for short wide windows, and `Film.formats` (what
+  `npm run check` gates). Numbers in lessons.md («Motion (round 4b)»). `pago-loop` unchanged except its 21:9 framing.
+- **Kit**: 10 films in `out/hashmrk/landing/` (escritorio and pago in 21:9 / 16:9 / 4:5, the hero loops in 16:9 / 4:5),
+  all under budget; `tools/web.ts` predicts the CRF (2–4 encodes a file).
+- **Landing proposal** (the landing session still had not run a turn): built in a copy of Landing 36 — the tour on a
+  computer plays by its own clock while in view (tabs, bars, pause; `tour2.js/.css`), the grain drawn at the screen's
+  pixels, and a reel showing one film at a time, whole, sized to the window and cut for it (`media.js/.css`).
+  Preview: «Klubu Landing · studio proposal (4b)» (slug `01926709-73ad-48b1-8946-27ac27873699`,
+  <https://claude.ai/artifact/1CFxq83UNPHi74x1J55Dbv>). Pushed to flag-manager `claude/landing-media` (a6b7a252):
+  the media at `.planning/design/brand-lab/landing-media/`, the proposal in its `proposal-r4b/` (README, files,
+  CRLF-preserving diffs of page.js and page.html). A fifth message to the landing session says so.
+- Hosted studio republished (version 1796676655-9910) with the new films, the 21:9 format and the kit's MP4s. No
+  owner edits saved in it (`edits` empty).
+- **Open for the owner**: whether the tour's new behaviour replaces their 4 Dec «Libre on the computer»; the reel's
+  Spanish lines; the demo club; the brand.
+
 ## Who and what
 
 - The owner wants a reusable, state-of-the-art system for product videos: social teasers (16:9, 9:16), landing-page hero loops, product films. It must keep improving across rounds and projects. Quality matters more than speed; their time matters too: decide sensible defaults yourself, and ask only what only they can answer.
@@ -80,9 +104,9 @@ Iterate with `npm run sheet -- --film <id> --every 0.5 [--format 9:16]`, `npm ru
 
 ## Open items, in priority order
 
-0. **Round 4 follow-ups** (2026-12-07): the landing session's answer (its slots may differ from the defaults: re-cut
-   with `npm run kit`, frames are in `out/`, not in git; a fresh session re-renders them: about 70 min for all eight
-   in three lanes); the owner's calls on the brand, the demo club and the band's Spanish lines; then the desk's other
+0. **Round 4/4b follow-ups** (2026-12-07): the landing session's answer to the proposal (its slots may differ from the defaults: re-cut
+   with `npm run kit`, frames are in `out/`, not in git; a fresh session re-renders them: about 75 min for all ten in four
+   chunk-sharing lanes, see lessons.md); the owner's calls on the brand, the demo club and the band's Spanish lines; then the desk's other
    pages (Finanzas, Asistencia: answer their reads with `desk/discover.ts`) and a desk action film (Registrar pago on
    the desk, the Cobranza figures changing after it), which needs the pay dialog's server actions answered.
 1. **The owner's notes on round 3**, and the rulings still open: the slogan (default taken), «klubu.app», 18.5 s, night look, the sound A/B (round 3 calm vs round 2), and whether the calmer picture is calm enough or now too still. Record every ruling in `docs/lessons.md`; check `edits.json` for what they changed themselves.

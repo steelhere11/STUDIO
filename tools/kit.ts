@@ -20,7 +20,7 @@ if (!a.kit) {
 }
 const kit = JSON.parse(readFileSync(a.kit, 'utf8')) as Kit;
 const only = a.only ? new Set(a.only.split(',')) : null;
-const report: Record<string, { seam: number; p90: number; mp4Crf: number; webmCrf: number }> = {};
+const report: Record<string, { seam: number; p90: number; mp4Crf: number; webmCrf: number; wrap: string }> = {};
 for (const f of kit.films) {
   if (only && !only.has(f.name)) continue;
   const fmt = f.format.replace(':', 'x');
@@ -29,7 +29,7 @@ for (const f of kit.films) {
     continue;
   }
   const r = await webMedia({ film: f.film, format: f.format, name: f.name, width: f.width, budgetKb: f.budget, webmBudgetKb: f.webmBudget, poster: f.poster, out: kit.out });
-  report[f.name] = { seam: r.seam, p90: r.p90, mp4Crf: r.mp4.crf, webmCrf: r.webm.crf };
+  report[f.name] = { seam: r.seam, p90: r.p90, mp4Crf: r.mp4.crf, webmCrf: r.webm.crf, wrap: r.wrap };
 }
 
 // The manifest: every kit film whose files exist.
