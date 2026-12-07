@@ -132,6 +132,14 @@ export interface Film {
   stillNoise?: boolean;
   /** The film loops: its last frame flows into its first (the camera's breath is periodic in `duration`). */
   loop?: boolean;
+  /**
+   * This film's own motion targets over the studio's calm ones (`TARGETS` in engine/motion.ts). Round 4b (owner,
+   * 2026-12-07): the landing loops were too still («flat and sudden»): they glide between their frames and drift as
+   * they hold, so they may move most of the time, still slower than round 2.
+   */
+  motion?: Partial<{ mean: number; max: number; moving: number; macro: number }>;
+  /** The formats the film is made for (npm run check gates these; default 16:9 and 9:16). */
+  formats?: FormatName[];
 }
 
 /** What the studio needs to know of a shot-list camera (implemented by `engine/shots.ts`). */
@@ -187,6 +195,7 @@ export const formats = {
   '9:16': { width: 1080, height: 1920 },
   '1:1': { width: 1080, height: 1080 },
   '4:5': { width: 1080, height: 1350 },
+  '21:9': { width: 2240, height: 960 },
   preview: { width: 960, height: 540 },
 } as const;
 export type FormatName = keyof typeof formats;

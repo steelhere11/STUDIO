@@ -48,12 +48,13 @@ function shotAt(t: number, aspect = 16 / 9): Shot {
   const b = base(aspect);
   return {
     ...b,
-    target: { x: b.target.x + (aspect < 1 ? 5 : 10) * Math.sin(a), y: b.target.y + 6 * Math.cos(a + 0.6) },
-    distance: b.distance * (0.975 + 0.02 * Math.sin(a + 1.1)),
-    azimuth: b.azimuth + (aspect < 1 ? 0.8 : 1.6) * Math.sin(a),
-    elevation: b.elevation + 0.8 * Math.cos(a),
-    roll: b.roll + 0.4 * Math.sin(a + 0.4),
-    focus: b.distance * (0.975 + 0.025 * Math.sin(a + 1.4)),
+    // Round 4b (owner: «a little bit more motion»): a slow orbit around the desk, the near corner swinging.
+    target: { x: b.target.x + (aspect < 1 ? 10 : 26) * Math.sin(a), y: b.target.y + 14 * Math.cos(a + 0.6) },
+    distance: b.distance * (0.95 + 0.04 * Math.sin(a + 1.1)),
+    azimuth: b.azimuth + (aspect < 1 ? 2 : 5) * Math.sin(a),
+    elevation: b.elevation + 2 * Math.cos(a),
+    roll: b.roll + 0.8 * Math.sin(a + 0.4),
+    focus: b.distance * (0.95 + 0.045 * Math.sin(a + 1.4)),
   };
 }
 
@@ -84,7 +85,7 @@ const film: Film = {
   shotAt,
   lookAt,
   loop: true,
-  stillNoise: true,
+  formats: ['16:9', '21:9', '4:5'],
 };
 
 export default film;

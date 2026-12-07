@@ -42,7 +42,7 @@ else fail(`tsc:\n${tsc.stdout}${tsc.stderr}`);
 console.log(`framing (set ≤ ${Math.round(maxSet * 100)}% of every picture frame)`);
 for (const id of ids) {
   const film = await loadFilmNode(id);
-  for (const format of ['16:9', '9:16'] as FormatName[]) {
+  for (const format of (film.formats ?? ['16:9', '9:16']) as FormatName[]) {
     const fmt = formats[format];
     let worst = { set: 0, f: 0 };
     for (let f = 0; f < frameCount(film); f++) {
@@ -60,11 +60,12 @@ for (const id of ids) {
 console.log(`motion (mean ≤ ${TARGETS.mean}, re-framing ≤ ${TARGETS.max}, moving ≤ ${TARGETS.moving * 100}%, macro drift ≤ ${TARGETS.macro} frame widths/s)`);
 for (const id of ids) {
   const film = await loadFilmNode(id);
-  for (const format of ['16:9', '9:16'] as FormatName[]) {
+  for (const format of (film.formats ?? ['16:9', '9:16']) as FormatName[]) {
     const fmt = formats[format];
     const m = motionStats(film, fmt.width / fmt.height);
-    const line = `${id} ${format}: mean ${m.mean.toFixed(2)} · max ${m.max.toFixed(2)} · moving ${(m.moving * 100).toFixed(0)}% · macro ${m.macroMax.toFixed(2)} · ${m.cuts} cuts`;
-    const miss = missedTargets(m);
+    const own = film.motion ? ` (its own targets: ${JSON.stringify(film.motion)})` : '';
+    const line = `${id} ${format}${own}: mean ${m.mean.toFixed(2)} · max ${m.max.toFixed(2)} · moving ${(m.moving * 100).toFixed(0)}% · macro ${m.macroMax.toFixed(2)} · ${m.cuts} cuts`;
+    const miss = missedTargets(m, film);
     if (!miss.length) console.log(`  ✓ ${line}`);
     else fail(`${line}: ${miss.join('; ')}`);
   }

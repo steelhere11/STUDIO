@@ -18,7 +18,7 @@
  * `npm run check` fails a film that misses them in 16:9 or 9:16.
  */
 import { formats, type FormatName } from '../core/film';
-import { CUT, imageSpeed, isCut, missedTargets, motionStats, TARGETS } from '../engine/motion';
+import { CUT, imageSpeed, isCut, missedTargets, motionStats, TARGETS, targetsOf } from '../engine/motion';
 import { loadFilmNode } from './lib/films';
 import { args } from './lib/session';
 
@@ -49,6 +49,7 @@ if (process.argv[1]?.endsWith('motion.ts')) {
   console.log(
     `\n${m.frames} picture frames · mean ${m.mean.toFixed(3)} · p90 ${m.p90.toFixed(3)} · max ${m.max.toFixed(3)} at ${m.maxAt.toFixed(2)} s · macro ${m.macroMax.toFixed(3)} · moving ${(m.moving * 100).toFixed(0)}% of the time · ${m.moves} moves · ${m.cuts} cuts`,
   );
-  const miss = missedTargets(m);
-  console.log(miss.length ? `targets missed: ${miss.join('; ')}` : `targets met (mean ≤ ${TARGETS.mean}, max ≤ ${TARGETS.max}, moving ≤ ${TARGETS.moving * 100}%, macro ≤ ${TARGETS.macro})`);
+  const miss = missedTargets(m, film);
+  const T = targetsOf(film);
+  console.log(miss.length ? `targets missed: ${miss.join('; ')}` : `targets met (mean ≤ ${T.mean}, max ≤ ${T.max}, moving ≤ ${T.moving * 100}%, macro ≤ ${T.macro})${film.motion ? ' (the film\'s own targets)' : ''}`);
 }

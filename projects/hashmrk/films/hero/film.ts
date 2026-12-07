@@ -52,12 +52,13 @@ function shotAt(t: number, aspect = 16 / 9): Shot {
   const b = base(aspect);
   return {
     ...b,
-    target: { x: b.target.x + 6 * Math.sin(a), y: b.target.y + 8 * Math.cos(a + 0.6) },
-    distance: b.distance * (0.97 + 0.025 * Math.sin(a + 1.1)),
-    azimuth: b.azimuth + 2.2 * Math.sin(a),
-    elevation: b.elevation + 1.2 * Math.cos(a),
-    roll: b.roll + 0.5 * Math.sin(a + 0.4),
-    focus: b.distance * (0.97 + 0.03 * Math.sin(a + 1.4)),
+    // Round 4b (owner: «a little bit more motion»): a slow orbit around the card, wider than round 2's breath.
+    target: { x: b.target.x + 12 * Math.sin(a), y: b.target.y + 12 * Math.cos(a + 0.6) },
+    distance: b.distance * (0.955 + 0.04 * Math.sin(a + 1.1)),
+    azimuth: b.azimuth + 5 * Math.sin(a),
+    elevation: b.elevation + 2.2 * Math.cos(a),
+    roll: b.roll + 0.9 * Math.sin(a + 0.4),
+    focus: b.distance * (0.955 + 0.045 * Math.sin(a + 1.4)),
   };
 }
 
@@ -90,8 +91,7 @@ const film: Film = {
   shotAt,
   lookAt,
   loop: true,
-  // A web loop: the grain and the blur's taps hold still (round 4): a still texture, not boiling grain.
-  stillNoise: true,
+  formats: ['16:9', '4:5'],
 };
 
 export default film;

@@ -14,9 +14,10 @@ import type { MixOverrides } from './score';
  */
 
 /** Formats a camera edit belongs to (a 16:9 framing is not a 9:16 one). */
-export type FormatKey = '16:9' | '9:16' | '1:1' | '4:5';
-export const FORMAT_KEYS: FormatKey[] = ['16:9', '9:16', '1:1', '4:5'];
-const RATIOS: Record<FormatKey, number> = { '16:9': 16 / 9, '9:16': 9 / 16, '1:1': 1, '4:5': 4 / 5 };
+export type FormatKey = '16:9' | '9:16' | '1:1' | '4:5' | '21:9';
+export const FORMAT_KEYS: FormatKey[] = ['16:9', '9:16', '1:1', '4:5', '21:9'];
+/** 21:9 (round 4b): a wide cut for short, wide windows (a laptop browser is ~2.5:1), where 16:9 cannot fill the screen. */
+const RATIOS: Record<FormatKey, number> = { '16:9': 16 / 9, '9:16': 9 / 16, '1:1': 1, '4:5': 4 / 5, '21:9': 7 / 3 };
 
 /** The format nearest an aspect ratio (width / height). */
 export function formatOf(aspect: number): FormatKey {

@@ -66,6 +66,11 @@ export const TARGETS = {
   macro: 0.15,
 };
 
+/** A film's targets: the calm ones, with the film's own overrides (Film.motion). */
+export function targetsOf(film?: Pick<Film, 'motion'>): typeof TARGETS {
+  return { ...TARGETS, ...(film?.motion ?? {}) };
+}
+
 export interface MotionStats {
   frames: number;
   mean: number;
@@ -138,7 +143,8 @@ export function motionStats(film: Film, aspect: number): MotionStats {
 }
 
 /** The targets a film misses, as lines ("mean 0.41 > 0.3"); empty when it meets them all. */
-export function missedTargets(m: MotionStats): string[] {
+export function missedTargets(m: MotionStats, film?: Pick<Film, 'motion'>): string[] {
+  const TARGETS = targetsOf(film);
   const out: string[] = [];
   if (m.mean > TARGETS.mean) out.push(`mean ${m.mean.toFixed(2)} > ${TARGETS.mean}`);
   if (m.max > TARGETS.max) out.push(`max ${m.max.toFixed(2)} > ${TARGETS.max} (at ${m.maxAt.toFixed(2)} s)`);
