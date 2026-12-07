@@ -21,21 +21,25 @@ const ph = (t: number) => (TAU * t) / duration;
  * ruling, 2026-12-04: the screen is the picture). The loop breathes around it.
  */
 const card = layout['heroCard'] ?? { x: 16, y: 115, w: 361, h: 242 };
-const roi = { x: card.x - 14, y: card.y - 4, w: card.w - 16, h: card.h + 40 };
+// Round 4: «Pendiente» (the card's first line) sat on the frame's top edge; the box now starts above it and stops at
+// the card's foot, so the whole card reads, label to cells.
+const roi = { x: card.x - 10, y: card.y - 18, w: card.w - 10, h: card.h + 22 };
 const bases = new Map<number, Shot>();
 const base = (aspect: number) => {
   let b = bases.get(aspect);
   if (!b) {
     const portrait = aspect < 1;
-    const { cropped: _c, ...shot } = fit(SCREEN, portrait ? { x: 16, y: 40, w: 361, h: 600 } : roi, {
-      azimuth: portrait ? -4 : -10,
-      elevation: portrait ? 63 : 58,
-      roll: portrait ? -1 : -3,
+    // Portrait: the card and «Pagos recientes» with its weeks, inset so the loop's sway never cuts a figure.
+    const { cropped: _c, ...shot } = fit(SCREEN, portrait ? { x: 16, y: card.y - 18, w: 361, h: 440 } : roi, {
+      // Portrait stands nearly square and a little more top-down: a diagonal costs a narrow frame its rows' ends.
+      azimuth: portrait ? -1 : -10,
+      elevation: portrait ? 67 : 58,
+      roll: portrait ? 0 : -3,
       focalLength: 40,
       blur: 0.055,
       aspect,
-      margin: 0.06,
-      maxSet: 0.02,
+      margin: portrait ? 0.04 : 0.06,
+      maxSet: portrait ? 0.03 : 0.02,
     });
     b = shot;
     bases.set(aspect, b);
@@ -66,7 +70,7 @@ function lookAt(t: number): Look {
     ambient: 0.016,
     set: 0.15,
     bloom: 0.55,
-    grain: 0.04,
+    grain: 0.03,
     vignette: 0.62,
     aberration: 0.0012,
     fade: 0,
@@ -85,6 +89,9 @@ const film: Film = {
   cues: [],
   shotAt,
   lookAt,
+  loop: true,
+  // A web loop: the grain and the blur's taps hold still (round 4), so the encoder spends its bits on the picture.
+  stillNoise: true,
 };
 
 export default film;
