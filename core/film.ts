@@ -153,6 +153,8 @@ export interface Film {
    * they hold, so they may move most of the time, still slower than round 2.
    */
   motion?: Partial<{ mean: number; max: number; moving: number; macro: number }>;
+  /** The film's cuts, seconds, for a film whose camera is not a shot list it can edit (a retimed loop). */
+  cutsAt?(format: FormatName): number[];
   /** The formats the film is made for (npm run check gates these; default 16:9 and 9:16). */
   formats?: FormatName[];
 }

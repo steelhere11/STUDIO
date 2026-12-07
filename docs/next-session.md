@@ -40,6 +40,21 @@ branch `claude/tranche-p-build` of flag-manager, pages «Klubu Landing 32–36»
 - **Open for the owner**: the brand (no frame shows one; rename nothing until they rule), the demo club («Halcones
   Flag» in the films vs the page's «TU EQUIPO», whose tour plays «vs Halcones»), the band's Spanish lines (drafts).
 
+## Round 5 (2026-12-07): pace and light — state
+
+The owner (with a screen recording of Revolut's cards section): the desk and phone films «too slow … out of pace»
+with the page and the company; premium through pace and lighting; the rest of the approach is liked. Done:
+- **Engine**: a softbox (`Look.sheen`, `Look.rim`; studio sliders «Softbox in the glass ×», «in the edge ×»),
+  dissolves (`ShotSpec.dissolve`, rendered as two layers mixed before bloom; the Shots panel edits them), a `snap`
+  ease, `Film.cutsAt` for retimed films. Films without them render byte-identical.
+- **escritorio** 10 s (snap glides, drifting holds, a 0.4 s dissolve macro → Asistencia, softbox); **pago-loop**
+  9.5 s on its own clock over pago's time (app motion at ~1×, holds faster; its shots are edited in pago; softbox).
+  Motion and coverage pass with each film's own targets.
+- Kit re-encoded (same names; lower CRF than 4b, all under budget); the preview «Klubu Landing · studio proposal (5)»
+  (version 1796683590-7d74) and `claude/landing-media` (af96788b) carry them; the hosted studio is version
+  1796683655-1197. The hero loops are unchanged (no softbox yet: the owner hasn't asked; they are not on the page).
+- Render: `tools/lanes.sh` × 4 from a snapshot worktree (`/home/user/studio-r5`), ~40 min for the six cuts.
+
 ## Round 4b (2026-12-07): the owner's review of round 4 — state
 
 The owner: «you took too literally the too much movement … I would like a little bit more»; the phone film (pago)

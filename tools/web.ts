@@ -119,9 +119,11 @@ export async function webMedia(o: WebOptions) {
   const p90 = steps[Math.floor(steps.length * 0.9)];
   // A film that wraps on a cut (a shot list starting with a cut at 0) is judged against its own cuts.
   const fmt = (o.format ?? '16:9') as '16:9';
-  const cutFrames = (film.camera?.shots(fmt) ?? [])
-    .filter((x) => x.at > 0 && !(x.glide && x.glide > 0))
-    .map((x) => Math.round(x.at * film.fps))
+  const cutTimes = film.camera
+    ? film.camera.shots(fmt).filter((x) => x.at > 0 && !(x.glide && x.glide > 0) && !(x.dissolve && x.dissolve > 0)).map((x) => x.at)
+    : (film.cutsAt?.(fmt) ?? []);
+  const cutFrames = cutTimes
+    .map((x) => Math.round(x * film.fps))
     .filter((i) => i > first && i <= last);
   const cuts: number[] = [];
   for (const i of cutFrames) cuts.push(await diff(frameFile(i - 1), frameFile(i)));

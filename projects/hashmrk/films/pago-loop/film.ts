@@ -121,6 +121,11 @@ export default function pagoLoop(edits: FilmEdits = {}): Film {
     card: undefined,
     // The shots are pago's, on pago's clock: edit them in pago (the studio's Shots panel shows them there).
     camera: undefined,
+    cutsAt: (format) =>
+      base
+        .camera!.shots(format === '16:9-4k' || format === 'preview' ? '16:9' : format)
+        .filter((s) => s.at > 0 && s.at < END && !((s.glide ?? 0) > 0))
+        .map((s) => c.of(s.at)),
     loop: true,
     stillNoise: true,
     // Round 5: the same moves as pago, run up to twice as fast where nothing in the app moves.
