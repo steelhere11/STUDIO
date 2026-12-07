@@ -80,6 +80,11 @@ Iterate with `npm run sheet -- --film <id> --every 0.5 [--format 9:16]`, `npm ru
 
 ## Open items, in priority order
 
+0. **Round 4 follow-ups** (2026-12-07): the landing session's answer (its slots may differ from the defaults: re-cut
+   with `npm run kit`, frames are in `out/`, not in git; a fresh session re-renders them: about 70 min for all eight
+   in three lanes); the owner's calls on the brand, the demo club and the band's Spanish lines; then the desk's other
+   pages (Finanzas, Asistencia: answer their reads with `desk/discover.ts`) and a desk action film (Registrar pago on
+   the desk, the Cobranza figures changing after it), which needs the pay dialog's server actions answered.
 1. **The owner's notes on round 3**, and the rulings still open: the slogan (default taken), «klubu.app», 18.5 s, night look, the sound A/B (round 3 calm vs round 2), and whether the calmer picture is calm enough or now too still. Record every ruling in `docs/lessons.md`; check `edits.json` for what they changed themselves.
 2. **Windows**: the studio and its render jobs on the ZBook (npm via shell, ffmpeg on PATH, Playwright's Chromium, `STUDIO_GPU=1`). Fix whatever they hit.
 3. **The family's receipt** (round 2 ask: "our receipt"): see "The family's receipt" below for the set's state. Then: cut to it after «Listo», or its own film (family view) — ask the owner which.
