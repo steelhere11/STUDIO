@@ -40,6 +40,22 @@ branch `claude/tranche-p-build` of flag-manager, pages «Klubu Landing 32–36»
 - **Open for the owner**: the brand (no frame shows one; rename nothing until they rule), the demo club («Halcones
   Flag» in the films vs the page's «TU EQUIPO», whose tour plays «vs Halcones»), the band's Spanish lines (drafts).
 
+## Round 6 (2026-12-08): purpose, physical light, the tour's chapters — state
+
+The owner on round 5: the light was «a simple ray sitting there, no physics at all»; the tour's game creation «a simple
+tap and too quick» with a poor jump to the score; «Registrar pago» ended on «Compartir PDF» showing nothing; and, most
+of all, «I want things to have a purpose … WHY? To what end? What problem are we solving?». Done:
+- **Purpose brief** (`PURPOSE.md` on flag-manager `claude/landing-media`, proposal-r4b/; also at the top of the preview):
+  who watches, what hurts, the promise, the proof, the beats and the real-feature check for each chapter and film.
+- **Light**: image-based (`engine/studio-env.ts`, Look.studio): a room of softboxes prefiltered by PMREM, GGX/split-sum
+  on the glass and a metal frame, curved glass edge. Measured choices in lessons.md («Physical light (round 6)»).
+- **Tour chapters** (the landing session's asis.js, in the studio's proposal copy): Finanzas pays the late $900 and
+  shows the share sheet and the receipt («Sin saldo atrasado»); Partidos makes each choice (sheet, calendar, wheels,
+  «Fin» fills itself) and lets the week pass with confirmations before the score. Checked at three sizes + reduced motion.
+- **Films** relit; escritorio's macro is now «Pendiente $4,275.00 · 4 jugadores sin pagar». Kit re-encoded.
+- **Open**: the reel's second film (the phone's payment repeats chapter 02: keep only the desk, or a family-side film
+  later), the tour's behaviour on a computer, the Spanish lines, the demo club, the brand.
+
 ## Round 5 (2026-12-07): pace and light — state
 
 The owner (with a screen recording of Revolut's cards section): the desk and phone films «too slow … out of pace»
