@@ -113,10 +113,12 @@ export default function escritorio(edits: FilmEdits = {}): Film {
     shots: [
       { id: 'desk', at: 0, pose: 'desk', drift: 'deskB' },
       { id: 'cobranza', at: 1.4, pose: 'cobranza', glide: 0.8, ease: 'snap', drift: 'cobranzaB' },
-      { id: 'received', at: 3.2, pose: 'received', glide: 1.0, ease: 'snap', drift: 'receivedB' },
-      // From the macro across the desk: a quick dissolve (Revolut's way between two setups), not a long travel.
-      { id: 'asistencia', at: 4.9, pose: 'asistencia', dissolve: 0.4, drift: 'asistenciaB' },
-      { id: 'semana', at: 6.7, pose: 'semana', glide: 0.8, ease: 'snap', drift: 'semanaB' },
+      { id: 'received', at: 3.0, pose: 'received', glide: 0.9, ease: 'snap', drift: 'receivedB' },
+      // Round 7 (the owner: the dissolve put one picture «over the film»): out of the macro straight back, then across
+      // to Asistencia on a gentle ease (no layered pictures, no whip).
+      { id: 'out', at: 4.8, pose: 'receivedOut', glide: 0.6, ease: 'snap' },
+      { id: 'asistencia', at: 5.4, pose: 'asistencia', glide: 1.2, ease: 'smoother', drift: 'asistenciaB' },
+      { id: 'semana', at: 7.4, pose: 'semana', glide: 0.8, ease: 'snap', drift: 'semanaB' },
       // Back to the whole desk, arriving on the loop's first frame.
       { id: 'back', at: 8.8, pose: 'desk', glide: 1.2, ease: 'snap' },
     ],
@@ -124,9 +126,10 @@ export default function escritorio(edits: FilmEdits = {}): Film {
     portraitShots: [
       { id: 'desk', at: 0, pose: 'desk', drift: 'deskB' },
       { id: 'cobranza', at: 1.4, pose: 'cobranza', glide: 0.9, ease: 'snap', drift: 'cobranzaB' },
-      { id: 'received', at: 3.0, pose: 'received', glide: 1.35, ease: 'snap', drift: 'receivedB' },
-      { id: 'asistencia', at: 4.9, pose: 'asistencia', dissolve: 0.4, drift: 'asistenciaB' },
-      { id: 'semana', at: 6.7, pose: 'semana', glide: 0.9, ease: 'snap', drift: 'semanaB' },
+      { id: 'received', at: 3.0, pose: 'received', glide: 1.1, ease: 'snap', drift: 'receivedB' },
+      { id: 'out', at: 4.8, pose: 'receivedOut', glide: 0.6, ease: 'snap' },
+      { id: 'asistencia', at: 5.4, pose: 'asistencia', glide: 1.5, ease: 'smoother', drift: 'asistenciaB' },
+      { id: 'semana', at: 7.5, pose: 'semana', glide: 0.9, ease: 'snap', drift: 'semanaB' },
       { id: 'back', at: 8.6, pose: 'desk', glide: 1.4, ease: 'snap' },
     ],
     loop: duration,
@@ -157,9 +160,9 @@ export default function escritorio(edits: FilmEdits = {}): Film {
     markers: [
       { t: 0, label: 'Inicio' },
       { t: 1.4, label: 'Cobranza' },
-      { t: 3.2, label: 'Pendiente' },
-      { t: 4.9, label: 'Asistencia' },
-      { t: 6.7, label: 'Esta semana' },
+      { t: 3.0, label: 'Pendiente' },
+      { t: 5.4, label: 'Asistencia' },
+      { t: 7.4, label: 'Esta semana' },
       { t: 8.8, label: 'Inicio' },
     ],
     cues: [],
