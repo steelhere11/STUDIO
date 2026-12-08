@@ -2,6 +2,7 @@ import * as THREE from 'three';
 
 import type { Look, ScreenSpec, Shot } from '../core/film';
 import { bodyFrag, sceneVert, screenFrag, surfaceFrag } from './shaders';
+import type { StudioEnv } from './studio-env';
 
 /** sRGB hex → linear rgb triple. */
 export function linear(hex: number): THREE.Color {
@@ -87,10 +88,35 @@ export class Stage {
   private readonly sheenAxis = { value: new THREE.Vector3(1, 0, 100) };
   private readonly env = { value: 0 };
   private readonly rim = { value: 1 };
+  // The studio (round 6).
+  private readonly envTex = { value: null as THREE.Texture | null };
+  private readonly envLod = { value: 0 };
+  private readonly envRot = { value: new THREE.Matrix3() };
+  private readonly envGain = { value: 0 };
+  private readonly glassGain = { value: 0 };
+  private readonly glassRough = { value: 0.05 };
+  private readonly edgeW = { value: 3 };
+  private readonly metalGain = { value: 1 };
+  private readonly metal = { value: new THREE.Vector3(0.56, 0.55, 0.53) };
+  private readonly metalRough = { value: 0.28 };
 
   constructor(readonly spec: ScreenSpec, placeholder: THREE.Texture) {
     const { width: W, height: H, radius: R, bezel: B, thickness: T } = spec;
-    const shared = { uLight: this.lightUniform, uLightSigma: this.sigma, uLightGain: this.lightGain, uAmbient: this.ambient, uSheen: this.sheen, uSheenAxis: this.sheenAxis, uEnv: this.env };
+    const shared = {
+      uLight: this.lightUniform,
+      uLightSigma: this.sigma,
+      uLightGain: this.lightGain,
+      uAmbient: this.ambient,
+      uSheen: this.sheen,
+      uSheenAxis: this.sheenAxis,
+      uEnvSheen: this.env,
+      uEnv: this.envTex,
+      uEnvLod: this.envLod,
+      uEnvRot: this.envRot,
+      uEnvGain: this.envGain,
+      uGlass: this.glassGain,
+      uGlassRough: this.glassRough,
+    };
 
     this.screenMat = new THREE.ShaderMaterial({
       glslVersion: THREE.GLSL3,
@@ -105,6 +131,7 @@ export class Stage {
         uGain: { value: 1 },
         uHalf: { value: new THREE.Vector2(W / 2, H / 2) },
         uRadius: { value: R },
+        uEdgeW: this.edgeW,
       },
     });
     const screen = new THREE.Mesh(roundRectGeometry(W, H, R), this.screenMat);
@@ -115,7 +142,7 @@ export class Stage {
       glslVersion: THREE.GLSL3,
       vertexShader: sceneVert,
       fragmentShader: bodyFrag,
-      uniforms: { ...shared, uSet: this.setGain, uRim: this.rim, uAlbedo: { value: linear(0x0b0b0c) } },
+      uniforms: { ...shared, uSet: this.setGain, uRim: this.rim, uMetalGain: this.metalGain, uMetal: this.metal, uMetalRough: this.metalRough, uAlbedo: { value: linear(0x0b0b0c) } },
     });
     const bodyShape = roundRect(W + 2 * B, H + 2 * B, R + B);
     const bevel = 3;
@@ -156,6 +183,12 @@ export class Stage {
     return new THREE.Vector3(x - this.spec.width / 2, this.spec.height / 2 - y, z);
   }
 
+  /** The studio the glass and metal reflect (built once per renderer: `studioEnvironment`). */
+  setEnv(env: StudioEnv | null) {
+    this.envTex.value = env?.texture ?? null;
+    this.envLod.value = env?.maxLod ?? 0;
+  }
+
   setUi(texture: THREE.Texture) {
     this.screenMat.uniforms.uUi.value = texture;
     const img = texture.image as { width?: number; height?: number } | undefined;
@@ -183,6 +216,23 @@ export class Stage {
       this.env.value = 0;
     }
     this.rim.value = look.rim ?? 1;
+    const st = look.studio;
+    if (st && this.envTex.value) {
+      this.envGain.value = st.gain;
+      this.glassGain.value = st.glass;
+      this.metalGain.value = st.metal;
+      this.glassRough.value = st.glassRough ?? 0.05;
+      this.metalRough.value = st.metalRough ?? 0.28;
+      this.edgeW.value = st.edge ?? 3;
+      const f = st.frame ?? [0.56, 0.55, 0.53];
+      this.metal.value.set(f[0], f[1], f[2]);
+      // The room turns about the vertical: the lookup direction turns the other way.
+      const a = THREE.MathUtils.degToRad(-st.turn);
+      this.envRot.value.set(Math.cos(a), -Math.sin(a), 0, Math.sin(a), Math.cos(a), 0, 0, 0, 1);
+    } else {
+      this.envGain.value = 0;
+      this.glassGain.value = 0;
+    }
     this.screenMat.uniforms.uMask.value = look.pixelMask;
     this.screenMat.uniforms.uGain.value = look.screenGain;
   }

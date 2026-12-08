@@ -101,10 +101,9 @@ export default function pagoLoop(edits: FilmEdits = {}): Film {
     ...base.lookAt(c.at(u)),
     fade: 0,
     grain: 0.03,
-    // The softbox: a strip light over the phone at a slant, drifting across once per loop; its line runs along the
-    // phone's polished edge too.
-    sheen: { x: 196 + 150 * Math.sin((2 * Math.PI * u) / duration), y: 420, height: 700, angle: -32, width: 34, gain: 0.5, env: 0.04 },
-    rim: 1.3,
+    aberration: 0.0007,
+    // Round 6: the studio (engine/studio-env.ts) in the glass and the titanium frame; the room turns slowly.
+    studio: { gain: 1, glass: 0.1, metal: 1, turn: -10 + (20 * u) / duration, frame: [0.56, 0.55, 0.53], glassRough: 0.05, metalRough: 0.2, edge: 4 },
   });
   return {
     ...base,

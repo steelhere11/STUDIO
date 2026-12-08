@@ -5,6 +5,7 @@ import { assetUrl } from './assets';
 import { loadImageTexture, UiFrames } from './frames';
 import { Post, QUALITY, type Quality } from './post';
 import { Stage } from './stage';
+import { studioEnvironment } from './studio-env';
 
 export interface PlayerOptions {
   width: number;
@@ -51,6 +52,8 @@ export class FilmPlayer {
   static async create(canvas: HTMLCanvasElement, film: Film, opts: PlayerOptions): Promise<FilmPlayer> {
     // A throwaway renderer is not needed: UiFrames only reads capabilities, so build the player first.
     const player = new FilmPlayer(canvas, film, null, opts);
+    // The studio (round 6): built once, only for a film that lights with it.
+    if (film.lookAt(0).studio) player.stage.setEnv(studioEnvironment(player.renderer));
     try {
       const frames = await UiFrames.load(assetUrl(film.uiDir), player.renderer);
       (player as { frames: UiFrames | null }).frames = frames;

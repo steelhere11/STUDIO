@@ -77,6 +77,15 @@ export interface Look {
   sheen?: { x: number; y: number; height: number; angle: number; width: number; gain: number; env: number };
   /** The softbox in the device's metal edge, against the glass (1 = as bright as the glass would see it at F0 0.55). */
   rim?: number;
+  /**
+   * The studio (round 6, `engine/studio-env.ts`): a room of softboxes the glass and the metal frame reflect, physically
+   * (prefiltered by roughness, Fresnel by angle), so reflections have a shape, fall off, and slide as the camera moves.
+   * gain: the room's brightness; glass: how much of it the cover glass shows over the display (1 = physical; less
+   * keeps the UI readable); metal: the frame's (1 = physical); turn: degrees the room turns about the vertical (a film
+   * animates it to move the lights); frame: the metal's colour (F0, linear); glassRough, metalRough: microfacet
+   * roughness; edge: pt over which the cover glass curves down into the frame. Absent = no studio.
+   */
+  studio?: { gain: number; glass: number; metal: number; turn: number; frame?: [number, number, number]; glassRough?: number; metalRough?: number; edge?: number };
   /** Max circle of confusion, fraction of frame height. */
   maxBlur: number;
   /** Depth band kept sharp around the focus, fraction of distance. */

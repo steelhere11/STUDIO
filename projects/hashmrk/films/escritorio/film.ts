@@ -35,7 +35,12 @@ const categorias = box('categorias', { x: 284, y: 546, w: 651, h: 212 });
 const asistencia = box('asistencia', { x: 951, y: 546, w: 453, h: 212 });
 /** «70%» and «Recibido $9,775.00» at the top of Cobranza (the line goes on «de $14,050.00»). */
 const rate = box('rate', { x: 300, y: 197, w: 58, h: 32 });
-const received: Roi = { x: rate.x - 4, y: rate.y - 2, w: 232, h: rate.h + 4 };
+/**
+ * Round 6 (the owner: «why are we showcasing this? what problem are we solving?»): the macro is the question the desk
+ * answers first, what is missing: «Pendiente $4,275.00 · 4 jugadores sin pagar» (measured on the capture, f00000 at
+ * 2×: x 300–567, y 406–420), not the good news. The pose keeps its name.
+ */
+const received: Roi = { x: 296, y: 400, w: 276, h: 26 };
 
 const framed = (roi: Roi, azimuth: number, elevation: number, roll: number, focalLength: number, blur: number, o: Partial<Framed> = {}): Framed => ({
   roi,
@@ -62,7 +67,8 @@ const LAND: Record<string, Framing> = {
   cobranza: framed(grow(cobranza, 4, 4), -8, 60, -2, 42, 0.05),
   // … then along the line toward today's figures (Cargos, Pendiente, Recibido).
   cobranzaB: framed({ x: cobranza.x + 90, y: cobranza.y + 8, w: cobranza.w - 100, h: cobranza.h - 30 }, -3, 60, -1, 42, 0.05),
-  // The macro: «Recibido $9,775.00», close enough that the display's pixels show (owner, 2026-12-04: keep the subpixels).
+  // The macro: «Pendiente $4,275.00 · 4 jugadores sin pagar», close enough that the display's pixels show (owner,
+  // 2026-12-04: keep the subpixels).
   received: framed(received, -18, 57, -4, 50, 0.07, { margin: 0.06, maxSet: 0.01 }),
   receivedB: framed(grow(received, -3, -1, 1, -1), -18, 57, -4, 50, 0.07, { margin: 0.06, maxSet: 0.01 }),
   // Out of the macro, straight back (the same spot, three times farther), before the camera travels on: leaving a
@@ -89,10 +95,10 @@ const PORTRAIT: Partial<Record<string, Framing>> = {
   // sin pagar». (The whole tile is the opening's; centred on it, a tall frame would see past the screen's top.)
   cobranza: framed({ x: cobranza.x - 4, y: cobranza.y - 4, w: 440, h: 300 }, 2, 64, 0, 42, 0.05, { maxSet: 0.04 }),
   cobranzaB: framed({ x: cobranza.x + 150, y: cobranza.y + 10, w: 440, h: 290 }, 4, 64, 0, 42, 0.05, { maxSet: 0.04 }),
-  // «Recibido $9,775.00» alone (the narrow frame cannot hold «70%» beside it whole).
-  received: framed({ x: rate.x + rate.w + 10, y: rate.y + 6, w: 130, h: 120 }, -6, 63, -2, 50, 0.07, { margin: 0.06, maxSet: 0.01 }),
-  receivedB: framed({ x: rate.x + rate.w + 12, y: rate.y + 7, w: 126, h: 118 }, -6, 63, -2, 50, 0.07, { margin: 0.06, maxSet: 0.01 }),
-  receivedOut: framed({ x: rate.x - 10, y: rate.y - 4, w: 380, h: 330 }, -3, 63, -1, 46, 0.06, { margin: 0.04, maxSet: 0.04 }),
+  // The whole line, «Pendiente $4,275.00 · 4 jugadores sin pagar» (a word cut at the frame's edge reads as a mistake).
+  received: framed({ x: 292, y: 372, w: 284, h: 80 }, -6, 63, -2, 50, 0.07, { margin: 0.05, maxSet: 0.01 }),
+  receivedB: framed({ x: 295, y: 374, w: 278, h: 78 }, -6, 63, -2, 50, 0.07, { margin: 0.05, maxSet: 0.01 }),
+  receivedOut: framed({ x: 290, y: 300, w: 380, h: 300 }, -3, 63, -1, 46, 0.06, { margin: 0.04, maxSet: 0.04 }),
   asistencia: framed({ x: asistencia.x - 6, y: semana.y + semana.h * 0.45, w: asistencia.w + 12, h: asistencia.y + asistencia.h - semana.y - semana.h * 0.45 + 6 }, 0, 66, 0, 42, 0.05, { maxSet: 0.04 }),
   asistenciaB: framed({ x: asistencia.x + 10, y: semana.y + semana.h * 0.55, w: asistencia.w - 20, h: asistencia.y + asistencia.h - semana.y - semana.h * 0.55 - 4 }, 3, 66, 0.5, 42, 0.05, { maxSet: 0.04 }),
   semana: framed({ x: semana.x - 6, y: semana.y - 4, w: semana.w + 12, h: semana.h + 130 }, 0, 64, 0, 42, 0.05, { maxSet: 0.04 }),
@@ -126,8 +132,6 @@ export default function escritorio(edits: FilmEdits = {}): Film {
     loop: duration,
     edits: edits.camera,
   });
-  // The softbox: a long strip light over the desk at a slant, high above it; once per loop it drifts across and back
-  // (periodic in the loop's length, so the wrap stays seamless).
   const lookAt = (t: number): Look => ({
     ...defaultLook,
     exposure: 1.55,
@@ -137,8 +141,11 @@ export default function escritorio(edits: FilmEdits = {}): Film {
     bloom: 0.5,
     grain: 0.025,
     vignette: 0.55,
-    sheen: { x: 720 + 380 * Math.sin((2 * Math.PI * t) / duration), y: 380, height: 1500, angle: -28, width: 80, gain: 0.5, env: 0.05 },
-    rim: 1.2,
+    // The lens's colour fringe, lower: the frame's bright metal edge sits at the picture's border, where it shows most.
+    aberration: 0.0007,
+    // Round 6: the studio (engine/studio-env.ts) in the glass and the aluminium frame; the room turns a little and
+    // back once per loop (periodic, so the wrap stays seamless).
+    studio: { gain: 1, glass: 0.1, metal: 1, turn: 14 * Math.sin((2 * Math.PI * t) / duration), frame: [0.91, 0.92, 0.92], glassRough: 0.05, metalRough: 0.18, edge: 3 },
   });
   return {
     id: 'hashmrk/escritorio',
@@ -150,7 +157,7 @@ export default function escritorio(edits: FilmEdits = {}): Film {
     markers: [
       { t: 0, label: 'Inicio' },
       { t: 1.4, label: 'Cobranza' },
-      { t: 3.2, label: 'Recibido' },
+      { t: 3.2, label: 'Pendiente' },
       { t: 4.9, label: 'Asistencia' },
       { t: 6.7, label: 'Esta semana' },
       { t: 8.8, label: 'Inicio' },

@@ -33,6 +33,28 @@ const common = /* glsl */ `
   }
 `;
 
+/**
+ * The studio as glossy surfaces see it (round 6, `engine/studio-env.ts`): a prefiltered cube map, read by roughness
+ * (three's PMREM mips: lod = maxLod · r(2 − r), Filament's mapping), and Karis' analytic fit of the split-sum BRDF
+ * (UE4 mobile) for how much of it a surface returns at a view angle. uEnvGain 0 = no studio (films before round 6).
+ */
+const envCommon = /* glsl */ `
+  uniform samplerCube uEnv;
+  uniform float uEnvLod;
+  uniform mat3 uEnvRot;
+  uniform float uEnvGain;
+  vec3 envSpec(vec3 R, float rough) { return textureLod(uEnv, uEnvRot * R, uEnvLod * rough * (2.0 - rough)).rgb * uEnvGain; }
+  vec3 envDiffuse(vec3 N) { return textureLod(uEnv, uEnvRot * N, uEnvLod).rgb * uEnvGain; }
+  vec3 envBRDF(vec3 F0, float NoV, float rough) {
+    const vec4 c0 = vec4(-1.0, -0.0275, -0.572, 0.022);
+    const vec4 c1 = vec4(1.0, 0.0425, 1.04, -0.04);
+    vec4 r = rough * c0 + c1;
+    float a004 = min(r.x * r.x, exp2(-9.28 * NoV)) * r.x + r.y;
+    vec2 AB = vec2(-1.04, 1.04) * a004 + r.zw;
+    return F0 * AB.x + AB.y;
+  }
+`;
+
 /** Shared vertex shader: world position, normal, view depth, uv. */
 export const sceneVert = /* glsl */ `
   varying vec2 vUv;
@@ -59,6 +81,10 @@ export const sceneVert = /* glsl */ `
 export const screenFrag = /* glsl */ `
   layout(location = 0) out highp vec4 fragColor;
   ${common}
+  ${envCommon}
+  uniform float uGlass;       // the studio in the cover glass (0 = none)
+  uniform float uGlassRough;
+  uniform float uEdgeW;       // the glass's rounded edge, pt (where it curves down into the frame)
   uniform sampler2D uUi;
   uniform vec2 uUiSize;       // the UI texture's size, px (the capture, or its half-size playback proxy)
   uniform vec2 uGrid;         // the display's pixels (the capture's size): the subpixel grid
@@ -72,7 +98,7 @@ export const screenFrag = /* glsl */ `
   uniform float uRadius;      // screen corner radius, pt
   uniform vec4 uSheen;        // the softbox: centre x, y (world), height above the glass (pt), strip gain (0 = none)
   uniform vec3 uSheenAxis;    // its long axis (unit, world xy) and the strip's half-width (Gaussian sigma, pt)
-  uniform float uEnv;         // the broad glow's gain
+  uniform float uEnvSheen;    // the broad glow's gain
   varying vec2 vUv;
   varying vec3 vWorld;
   varying vec3 vNormal;
@@ -119,7 +145,19 @@ export const screenFrag = /* glsl */ `
     vec3 glass = vec3(0.0012 + 0.05 * fres) * (uLightGain * pool + uAmbient * 3.0);
     // The softbox in the cover glass (Schlick, glass F0 0.04): a band of light and its broad glow.
     vec2 sb = softbox(vWorld, reflect(-V, N), uSheen, uSheenAxis);
-    glass += vec3((0.04 + 0.96 * fres) * (uSheen.w * sb.x + uEnv * sb.y));
+    glass += vec3((0.04 + 0.96 * fres) * (uSheen.w * sb.x + uEnvSheen * sb.y));
+    // The studio in the glass. Near the border the cover glass curves down into the frame (2.5D glass): its normal
+    // tips outward over the last uEdgeW points, so the edge catches the softboxes as a bright line that runs along it.
+    if (uGlass > 0.0) {
+      vec2 qe = abs(p) - (uHalf - uRadius);
+      vec2 out2 = (qe.x > 0.0 && qe.y > 0.0) ? normalize(qe) : (qe.x > qe.y ? vec2(1.0, 0.0) : vec2(0.0, 1.0));
+      out2 *= sign(p + 1e-6);
+      float e = clamp(1.0 + sd / max(uEdgeW, 1e-3), 0.0, 1.0);
+      float tip = e * e * 1.2;
+      vec3 Ng = normalize(vec3(out2 * sin(tip), cos(tip)));
+      float NoVg = clamp(dot(Ng, V), 1e-3, 1.0);
+      glass += envSpec(reflect(-V, Ng), uGlassRough) * envBRDF(vec3(0.04), NoVg, uGlassRough) * uGlass;
+    }
 
     vec3 col = (emission + glass) * edge;
     fragColor = vec4(col, vDepth);
@@ -136,10 +174,16 @@ export const bodyFrag = /* glsl */ `
   uniform float uAmbient;
   uniform float uSet;
   uniform vec3 uAlbedo;
+  ${envCommon}
   uniform vec4 uSheen;
   uniform vec3 uSheenAxis;
-  uniform float uEnv;
+  uniform float uEnvSheen;
   uniform float uRim;         // the softbox in the polished edge (metal), against the glass's
+  uniform float uGlass;
+  uniform float uGlassRough;
+  uniform float uMetalGain;   // the studio in the metal frame
+  uniform vec3 uMetal;        // the frame's metal (F0, linear)
+  uniform float uMetalRough;
   varying vec2 vUv;
   varying vec3 vWorld;
   varying vec3 vNormal;
@@ -161,7 +205,14 @@ export const bodyFrag = /* glsl */ `
     float F0 = mix(0.55, 0.04, top);
     float Fb = F0 + (1.0 - F0) * pow(1.0 - clamp(dot(N, V), 0.0, 1.0), 5.0);
     vec2 sb = softbox(vWorld, reflect(-V, N), uSheen, uSheenAxis);
-    vec3 refl = vec3(Fb * (uSheen.w * sb.x + uEnv * sb.y)) * mix(uRim, 1.0, top);
+    vec3 refl = vec3(Fb * (uSheen.w * sb.x + uEnvSheen * sb.y)) * mix(uRim, 1.0, top);
+    // The studio: the bezel is black glass (as the screen's), the frame is metal. Not sunk with the set.
+    if (uEnvGain > 0.0) {
+      float NoV = clamp(dot(N, V), 1e-3, 1.0);
+      float rough = mix(uMetalRough, uGlassRough, top);
+      vec3 F0m = mix(uMetal, vec3(0.04), top);
+      refl += envSpec(reflect(-V, N), rough) * envBRDF(F0m, NoV, rough) * mix(uMetalGain, uGlass, top);
+    }
     fragColor = vec4(col * uSet + refl, vDepth);
   }
 `;

@@ -96,9 +96,9 @@ export interface LookEdits {
   blur?: number;
   pixelMask?: number;
   lightGain?: number;
-  /** The softbox in the glass (round 5): its strip and its glow. */
+  /** The studio's lights in the glass over the display (round 6; round 5: the softbox's strip and glow). */
   sheen?: number;
-  /** The softbox in the device's metal edge. */
+  /** The studio's lights in the device's metal frame. */
   rim?: number;
 }
 
@@ -163,6 +163,7 @@ export function applyEdits(film: Film, edits: FilmEdits = {}, o: { mix?: boolean
           light: { ...l.light, gain: l.light.gain * m('lightGain') },
           sheen: l.sheen && { ...l.sheen, gain: l.sheen.gain * m('sheen'), env: l.sheen.env * m('sheen') },
           rim: (l.rim ?? 1) * m('rim'),
+          studio: l.studio && { ...l.studio, gain: l.studio.gain * m('lightGain'), glass: l.studio.glass * m('sheen'), metal: l.studio.metal * m('rim') },
         };
       },
     };
