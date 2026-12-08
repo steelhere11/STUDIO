@@ -91,11 +91,17 @@ const PORTRAIT: Partial<Record<string, Framing>> = {
 };
 
 /**
- * The Balance tab draws nothing for its first frame, then fades its page in (the app's «nothing for 120 ms» before a
- * read, shortened by the set's instant answers): one empty frame reads as a flicker in a film. The film skips it.
+ * A new route's first frame is empty (the game's page shows only its back button; the Balance tab shows nothing, then
+ * fades its page in: the app's «nothing for 120 ms» before a read, shortened by the set's instant answers). One empty
+ * frame reads as a flicker in a film. The camera cuts 0.08 s after each tap, so until the cut the screen keeps the
+ * frame before the tap, and the new screen appears on the cut, drawn.
  */
-const BLANK = { from: B.balance, to: B.balance + 1 / fps };
-const uiAt = (t: number) => (t >= BLANK.from && t < BLANK.to ? BLANK.to : t);
+const CUT = 0.08;
+const HELD = [B.game, B.balance];
+const uiAt = (t: number) => {
+  for (const at of HELD) if (t >= at - 0.5 / fps && t < at + CUT - 0.5 / fps) return at - 1 / fps;
+  return t;
+};
 
 export default function familia(edits: FilmEdits = {}): Film {
   const camera = shotList({
@@ -104,18 +110,18 @@ export default function familia(edits: FilmEdits = {}): Film {
     portrait: PORTRAIT,
     shots: [
       { id: 'open', label: 'Sin confirmar', at: 0, pose: 'open', drift: 'openB' },
-      { id: 'event', label: 'El partido', at: B.game + 0.08, pose: 'event' },
+      { id: 'event', label: 'El partido', at: B.game + CUT, pose: 'event' },
       { id: 'ask', label: 'Asistirá', at: B.yes - 1.15, pose: 'ask', glide: 1.0, ease: 'smoother', drift: 'askB' },
-      { id: 'balance', label: 'Balance', at: B.balance + 0.08, pose: 'balance' },
+      { id: 'balance', label: 'Balance', at: B.balance + CUT, pose: 'balance' },
       { id: 'paid', label: 'R-0113', at: B.receipt - 1.25, pose: 'paid', glide: 1.0, ease: 'smoother' },
       { id: 'receipt', label: 'Recibo', at: B.receipt + 0.1, pose: 'receipt', glide: 0.8, ease: 'smoother' },
       { id: 'answer', label: '$850.00', at: B.receipt + 1.5, pose: 'answer', glide: 0.9, ease: 'snap', drift: 'answerB' },
     ],
     portraitShots: [
       { id: 'open', label: 'Sin confirmar', at: 0, pose: 'open', drift: 'openB' },
-      { id: 'event', label: 'El partido', at: B.game + 0.08, pose: 'event' },
+      { id: 'event', label: 'El partido', at: B.game + CUT, pose: 'event' },
       { id: 'ask', label: 'Asistirá', at: B.yes - 0.75, pose: 'ask', glide: 0.6, ease: 'snap', drift: 'askB' },
-      { id: 'balance', label: 'Balance', at: B.balance + 0.08, pose: 'balance' },
+      { id: 'balance', label: 'Balance', at: B.balance + CUT, pose: 'balance' },
       { id: 'receipt', label: 'Recibo', at: B.receipt + 0.1, pose: 'receipt', glide: 0.9, ease: 'smoother' },
       { id: 'answer', label: '$850.00', at: B.receipt + 1.6, pose: 'answer', glide: 1.0, ease: 'snap', drift: 'answerB' },
     ],

@@ -40,6 +40,26 @@ branch `claude/tranche-p-build` of flag-manager, pages «Klubu Landing 32–36»
 - **Open for the owner**: the brand (no frame shows one; rename nothing until they rule), the demo club («Halcones
   Flag» in the films vs the page's «TU EQUIPO», whose tour plays «vs Halcones»), the band's Spanish lines (drafts).
 
+## Round 7 (2026-12-08): the owner's notes on round 6 — state
+
+The owner («Much better»): the phone film on the family's side; no transition over the film; no pause button; the
+scanner chapter and the «Tu semana» calendar-on-a-field disliked; no made-up receipt. Rulings in lessons.md.
+
+- **Family mode on the set** (`set/family.ts`, `openFamilySet`; selectors in `set/script.md`): the app signed in as
+  Laura Ramírez (Sofía's mother), after the coach film's R-0113, with a calendar (practices, Saturday's game vs Pumas
+  asking for RSVP, past results and stat lines), her attendance (88 %, 15 de 17) and her money. `family-walk.ts`
+  screenshots every family screen; 0 unanswered requests; the coach set is byte-identical.
+- **`films/familia`** (10.7 s landing loop, studio light, cuts 16:9 / 21:9 / 4:5, checks pass): Saturday's game «sin
+  confirmar» → the game's page → «Asistirá» → Balance (Pendiente $850.00, R-0113) → its receipt, held in macro; wraps
+  on a cut. `uiAt` skips the Balance tab's one empty frame. In `landing/kit.json` (familia-*); the reel's phone tab.
+- **The desk film** lost its dissolve (re-rendered, all three cuts).
+- **The landing proposal** (flag-manager `claude/landing-media`, `proposal-r4b/`; preview «Klubu Landing · studio
+  proposal», slug `01926709-73ad-48b1-8946-27ac27873699`): no pause buttons (the reel pauses on a tap); Asistencia is
+  the roll's outcome (`asis.js` mode `pase`); Finanzas shows the real receipt PDF (rendered with apps/web's
+  `ReceiptDocument` by a scratch script, see lessons → Real artifacts; the footer's HASHMRK mark left out of the picture
+  until the brand ruling); «Tu semana» is the week's questions (`semana.js/css`). Old versions behind `?asistencia=escaner`
+  and `?que=yardas|agenda`.
+
 ## Round 6 (2026-12-08): purpose, physical light, the tour's chapters — state
 
 The owner on round 5: the light was «a simple ray sitting there, no physics at all»; the tour's game creation «a simple
