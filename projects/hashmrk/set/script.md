@@ -138,3 +138,41 @@ Site: `POST /api/auth/clear-cache`, `POST /api/native/revalidate`.
 ## Cost
 
 `openSet` ≈ 9 s of real time; the walk ≈ 30 s. A DPR-3 screenshot (1179×2556) takes ~0.1–0.2 s.
+
+## Family mode (a parent's phone)
+
+```
+npx tsx projects/hashmrk/set/family-walk.ts   # -> scratch/family-walk/NN-step.png (SET_TRACE=1 logs every request)
+```
+
+```ts
+const set = await openFamilySet(page);         // family.ts: settled on the family's Inicio (~616 ms of clock)
+await set.tap('home-next-game');               // then rsvp-<memberId>-yes, family-tab-balance, …
+```
+
+- Signed in as **Laura Ramírez** (`DEMO.parent`, role `parent`), linked (`parent_player_links`) to **Sofía Ramírez**.
+  `session.ts parentUser()`; the coach stays the default everywhere. `prepareSet` (open.ts) is the shared wiring;
+  `openSet` and `openFamilySet` navigate on it. family.ts' `answerFamily` answers her session; fixtures.answer is not
+  asked for her requests.
+- Money: AFTER the coach film — `openFamilySet` records R-0113 through the coach set's RPC (September paid by
+  transferencia on 14 oct, saldo después $850.00); October $850.00 vence 20 oct. `{ money: 'before' }`: $1,700.00
+  «Atrasado». She has no other payment in DATA, so «Historial de pagos» holds R-0113 alone.
+- Calendar (`DEMO.calendar`): Sub-10 «Entrenamiento» mar/jue 17:00 at «Campo 3, Deportivo Norte» all season; games
+  vs Lobos 21–14, Águilas 14–20, Coyotes 27–7 (box scores closed, her lines), Toros 28–14 (sáb 10 oct, «estadísticas
+  por cerrar», so Inicio shows «temporada 3–1»), **Pumas sáb 17 oct 10:00, Unidad Deportiva Sur, Campo 1** (asks for
+  attendance), Lobos sáb 24 oct. Attendance 15 of 17 practices (one «justificada» 22 sep, one «ausente» 1 oct).
+- Live: the RSVP upsert (`POST event_rsvps`) lands in the state (`rsvpOf`), stamped at the page's clock.
+
+| Where | Selector |
+|---|---|
+| Tab bar | `family-tab-home`, `family-tab-agenda`, `family-tab-balance` («Balance» = Saldo), `family-tab-team`, `family-tab-settings`; «+» `family-plus` |
+| Inicio | `family-home`; her card `home-player-card` (`home-rate`); next practice `home-next-practice`; next game `home-next-game`; last game `home-last-game`; «Por hacer» `home-todo` |
+| Game page | `family-event`; `event-rsvp`; chips `rsvp-<memberId>-yes` / `-no` / `-maybe` (Asistirá / No asistirá / Pendiente); line `rsvp-state-<memberId>`; back `hm-back` |
+| Agenda | `family-agenda`; `agenda-next`; `agenda-event-<eventId>`; `agenda-results` |
+| Saldo | `family-balance`; hero `balance-hero` (`-amount`, `-fact`, `-how-to-pay`); `balance-topay`; «Historial de pagos ›» `balance-history-title`; row `balance-pay-<paymentId>` |
+| Historial de pagos | `family-receipts`; month `receipts-month-2026-10`; row `receipt-row-<paymentId>` (R-0113 = `9a700013-0000-4000-8000-000000000013`) |
+| Receipt | sheet `finance-sheet`, body `receipt-sheet`, `receipt-amount`, `receipt-balance-after`, `receipt-share-pdf`, `receipt-link` |
+
+The RSVP is a cut (≤16 ms; holding a chip down draws no press state). Inicio, game page, Agenda, Saldo, Historial,
+the receipt, Calendario, Asistencia, Equipo, Ajustes, Tu cuenta, Estado de cuenta, «Cómo pagar», «Por hacer» and the
+«+» all open with every request answered; two runs gave identical pixels.

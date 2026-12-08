@@ -2,8 +2,8 @@ import type { Server } from 'node:http';
 import type { Browser, BrowserContext, Page, Request, Route } from 'playwright';
 
 import { serveStatic } from '../../../tools/lib/static-server.ts';
-import { answer, answerSite, DEMO, resetFixtures, type FixtureAnswer } from './fixtures.ts';
-import { installSession } from './session.ts';
+import { answer, answerSite, DEMO, resetFixtures, type FixtureAnswer, type FixtureRequest } from './fixtures.ts';
+import { installSession, type SetUser } from './session.ts';
 
 /**
  * Opens the film set: the real HASHMRK app (the Expo web export) signed in as
@@ -129,14 +129,27 @@ async function fulfill(route: Route, a: FixtureAnswer): Promise<void> {
   });
 }
 
+/** What `prepareSet` takes: the wiring part of `OpenSetOptions`, and who is signed in with which fake Supabase. */
+export type PrepareSetOptions = Pick<OpenSetOptions, 'baseURL' | 'unknown' | 'onUnanswered' | 'onBlocked' | 'trace'> & {
+  /** Who the session signs in (default the coach). */
+  user?: SetUser;
+  /** The fake Supabase (default fixtures.answer, the coach's). */
+  answer?: (req: FixtureRequest) => FixtureAnswer | null;
+  /** The fake site's /api routes (default fixtures.answerSite). */
+  answerSite?: (req: FixtureRequest) => FixtureAnswer | null;
+};
+
 /**
- * Wires the page and opens the set on the record-payment player step, settled.
- * Call on a fresh page of a context made by `newSetContext` (the phone, night,
- * es-MX), with the static server up (`startSetServer`).
+ * Wires a fresh page for the set without opening anything: the fixtures reset, every request routed (Supabase to
+ * `answer`, the site's /api to `answerSite`, anything else refused), the session seeded, the clock installed and
+ * paused at DEMO.now. Returns the helpers; the caller navigates (`page.goto`) and settles. `openSet` (the coach) and
+ * `openFamilySet` (family.ts, the parent) are built on it.
  */
-export async function openSet(page: Page, opts: OpenSetOptions = {}): Promise<OpenedSet> {
+export async function prepareSet(page: Page, opts: PrepareSetOptions = {}): Promise<OpenedSet> {
   const baseURL = opts.baseURL ?? `http://127.0.0.1:${DEFAULT_PORT}`;
   const base = new URL(baseURL);
+  const answerSupabase = opts.answer ?? answer;
+  const answerSiteApi = opts.answerSite ?? answerSite;
   resetFixtures();
   const unanswered: Unanswered[] = [];
   const blocked: string[] = [];
@@ -170,7 +183,7 @@ export async function openSet(page: Page, opts: OpenSetOptions = {}): Promise<Op
       const req = route.request();
       const url = new URL(req.url());
       if (req.method() === 'OPTIONS') return route.fulfill({ status: 204, headers: corsHeaders() });
-      const a = answer({ method: req.method(), url, body: bodyOf(req), headers: req.headers() });
+      const a = answerSupabase({ method: req.method(), url, body: bodyOf(req), headers: req.headers() });
       if (opts.trace) console.log(`[supabase] ${a ? a.status : '???'} ${req.method()} ${url.pathname}${decodeURIComponent(url.search)}`);
       if (a) return fulfill(route, a);
       miss(req, url);
@@ -186,7 +199,8 @@ export async function openSet(page: Page, opts: OpenSetOptions = {}): Promise<Op
       const req = route.request();
       const url = new URL(req.url());
       if (req.method() === 'OPTIONS') return route.fulfill({ status: 204, headers: corsHeaders() });
-      const a = answerSite({ method: req.method(), url, body: bodyOf(req), headers: req.headers() });
+      const a = answerSiteApi({ method: req.method(), url, body: bodyOf(req), headers: req.headers() });
+      if (opts.trace) console.log(`[site] ${a ? a.status : '???'} ${req.method()} ${url.origin}${url.pathname}`);
       if (a) return fulfill(route, a);
       miss(req, url);
       return fulfill(route, { status: 404, json: { ok: false } });
@@ -202,7 +216,7 @@ export async function openSet(page: Page, opts: OpenSetOptions = {}): Promise<Op
     },
   );
 
-  await installSession(page);
+  await installSession(page, opts.user ? { user: opts.user } : {});
   const start = Date.parse(DEMO.now);
   // install() alone lets the fake clock flow with real time; pauseAt freezes it, so only runFor moves it.
   await page.clock.install({ time: start });
@@ -284,14 +298,31 @@ export async function openSet(page: Page, opts: OpenSetOptions = {}): Promise<Op
   const visible = (testId: string) => page.getByTestId(testId).first().isVisible().catch(() => false);
   const waitFor: OpenedSet['waitFor'] = (testId, o = {}) => runUntil(() => visible(testId), { maxMs: o.maxMs ?? 10_000, label: testId });
 
-  const set: OpenedSet = { page, unanswered, blocked, errors, clockMs: () => ran, run, runUntil, settle, tap, waitFor };
+  return { page, unanswered, blocked, errors, clockMs: () => ran, run, runUntil, settle, tap, waitFor };
+}
 
-  const fontsReady = () =>
-    page.evaluate(() => document.fonts.status === 'loaded' && [...document.fonts].some((f) => /Archivo/i.test(f.family) && f.status === 'loaded'));
+/** Is the testID on screen (the first match)? */
+export const isOnScreen = (page: Page, testId: string) => page.getByTestId(testId).first().isVisible().catch(() => false);
+
+/** The kit's face (Archivo) has loaded, and no other font is still loading. */
+export const fontsReady = (page: Page) =>
+  page.evaluate(() => document.fonts.status === 'loaded' && [...document.fonts].some((f) => /Archivo/i.test(f.family) && f.status === 'loaded'));
+
+/**
+ * Wires the page and opens the set on the record-payment player step, settled.
+ * Call on a fresh page of a context made by `newSetContext` (the phone, night,
+ * es-MX), with the static server up (`startSetServer`).
+ */
+export async function openSet(page: Page, opts: OpenSetOptions = {}): Promise<OpenedSet> {
+  const baseURL = opts.baseURL ?? `http://127.0.0.1:${DEFAULT_PORT}`;
+  const set = await prepareSet(page, opts);
+  const { runUntil, settle, tap, waitFor } = set;
+  const visible = (testId: string) => isOnScreen(page, testId);
+  const fontsLoaded = () => fontsReady(page);
 
   if ((opts.via ?? 'finance') === 'finance') {
     await page.goto(new URL('/finance', baseURL).toString(), { waitUntil: 'domcontentloaded' });
-    await runUntil(async () => (await visible('finance-hero-amount')) && (await visible('finance-plus')) && (await fontsReady()), {
+    await runUntil(async () => (await visible('finance-hero-amount')) && (await visible('finance-plus')) && (await fontsLoaded()), {
       label: 'Finanzas',
     });
     await settle({ label: 'Finanzas' });
@@ -306,7 +337,7 @@ export async function openSet(page: Page, opts: OpenSetOptions = {}): Promise<Op
     await page.goto(new URL('/finance/record-payment', baseURL).toString(), { waitUntil: 'domcontentloaded' });
   }
   const firstRow = `pick-player-${DEMO.players[0].id}`;
-  await runUntil(async () => (await visible('record-payment-pick')) && (await visible(firstRow)) && (await fontsReady()), {
+  await runUntil(async () => (await visible('record-payment-pick')) && (await visible(firstRow)) && (await fontsLoaded()), {
     label: 'the player step',
   });
   await settle({ label: 'the player step' });

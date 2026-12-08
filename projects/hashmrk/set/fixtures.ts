@@ -93,6 +93,95 @@ export const DEMO = {
   ] as { player: number; date: string; method: 'cash' | 'transfer'; pays: [string, number][] }[],
   /** The first receipt folio; each payment takes the next. */
   firstFolio: 101,
+  /**
+   * The family side (family.ts; the family films sign in as her, never the coach films): Sofía's mother, a parent
+   * seat of the team linked to her child (parent_player_links). Her session is session.ts parentUser().
+   */
+  parent: {
+    userId: id('fa3a0000', 1),
+    memberId: id('fa3a0000', 2),
+    name: 'Laura Ramírez',
+    email: 'laura@filmset.test',
+    since: '2026-08-12T01:00:00Z',
+    /** Index into `players`: Sofía Ramírez (Sub-10, #7). */
+    child: 0,
+  },
+  /**
+   * The team calendar the family reads (family.ts answers `events`, `event_rsvps` and the attendance matrix from it;
+   * the coach set still answers no events). Times are the team's (Mexico City, UTC-6).
+   */
+  calendar: {
+    /** Weekly practices of a category (index into `categories`) from the season's start to its end; days 0 = Sunday. */
+    practices: [
+      { cat: 0, days: [2, 4], time: '17:00', minutes: 90, title: 'Entrenamiento', location: 'Campo 3, Deportivo Norte' },
+      { cat: 1, days: [1, 3], time: '17:30', minutes: 90, title: 'Entrenamiento', location: 'Campo 3, Deportivo Norte' },
+    ],
+    /**
+     * Games of a category: played ones carry the score (us, them); `line` = the child's own stat line, the box score
+     * closed two days after the game (none: «estadísticas por cerrar», so Inicio's «Último partido» shows the season
+     * record); `notes` = the coach's notes on the game card.
+     */
+    games: [
+      {
+        cat: 0,
+        date: '2026-09-19',
+        time: '10:00',
+        minutes: 90,
+        opponent: 'Lobos',
+        location: 'Deportivo Norte, Campo 1',
+        us: 21,
+        them: 14,
+        line: { receptions: 3, recYards: 42, recTds: 1, tackles: 2 },
+      },
+      {
+        cat: 0,
+        date: '2026-09-26',
+        time: '11:00',
+        minutes: 90,
+        opponent: 'Águilas',
+        location: 'Parque Tezozómoc, Campo 2',
+        us: 14,
+        them: 20,
+        line: { receptions: 2, recYards: 17, tackles: 4, defInterceptions: 1 },
+      },
+      {
+        cat: 0,
+        date: '2026-10-03',
+        time: '10:00',
+        minutes: 90,
+        opponent: 'Coyotes',
+        location: 'Deportivo Norte, Campo 1',
+        us: 27,
+        them: 7,
+        line: { receptions: 4, recYards: 51, recTds: 2, rushCarries: 2, rushYards: 12, tackles: 3 },
+      },
+      { cat: 0, date: '2026-10-10', time: '10:00', minutes: 90, opponent: 'Toros', location: 'Unidad Deportiva Sur, Campo 4', us: 28, them: 14 },
+      {
+        cat: 0,
+        date: '2026-10-17',
+        time: '10:00',
+        minutes: 90,
+        opponent: 'Pumas',
+        location: 'Unidad Deportiva Sur, Campo 1',
+        notes: 'Llegar a las 9:30 para calentar. Uniforme blanco.',
+      },
+      { cat: 0, date: '2026-10-24', time: '09:00', minutes: 90, opponent: 'Lobos', location: 'Deportivo Norte, Campo 1' },
+      { cat: 1, date: '2026-10-18', time: '11:00', minutes: 90, opponent: 'Venados', location: 'Deportivo Norte, Campo 2' },
+    ] as {
+      cat: number;
+      date: string;
+      time: string;
+      minutes: number;
+      opponent: string;
+      location: string;
+      us?: number;
+      them?: number;
+      line?: Partial<Record<'receptions' | 'recYards' | 'recTds' | 'rushCarries' | 'rushYards' | 'rushTds' | 'tackles' | 'sacks' | 'defInterceptions', number>>;
+      notes?: string;
+    }[],
+    /** The child's recorded practices she missed (team day -> mark); every other recorded practice of hers: present. */
+    absences: { '2026-09-22': 'absent_excused', '2026-10-01': 'absent_unexcused' } as Record<string, 'absent_excused' | 'absent_unexcused'>,
+  },
 };
 
 // =============================================================================
@@ -701,6 +790,14 @@ function tableAnswer(table: string, req: FixtureRequest): FixtureAnswer | null {
     default:
       return null;
   }
+}
+
+/** For family.ts: one member's charges and payments in the live state (copies), in the order they were made. */
+export function booksOf(memberId: string): { charges: Charge[]; payments: Payment[] } {
+  return {
+    charges: state.charges.filter((c) => c.memberId === memberId).map((c) => ({ ...c })),
+    payments: state.payments.filter((p) => p.memberId === memberId).map((p) => ({ ...p, allocations: p.allocations.map((a) => ({ ...a })) })),
+  };
 }
 
 /** For the walk's checks: what she owes now. */

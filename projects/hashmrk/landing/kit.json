@@ -1,6 +1,6 @@
 {
   "out": "out/hashmrk/landing",
-  "about": "The landing page's media (round 5): two showcases (the desk, the payment) in 21:9 (short wide windows), 16:9 and 4:5 (phones), played one at a time in a reel, at the page's pace (10 s and 9.5 s) with a studio softbox in the glass; two hero loops (the desk, the phone) in 16:9 and 4:5. Muted, MP4 H.264 + WebM VP9, AVIF/WebP/JPEG posters.",
+  "about": "The landing page's media (round 5): showcases (the desk; the family's phone, round 7; the coach's payment, round 5) in 21:9 (short wide windows), 16:9 and 4:5 (phones), played one at a time in a reel, at the page's pace (10 s and 9.5 s) with a studio softbox in the glass; two hero loops (the desk, the phone) in 16:9 and 4:5. Muted, MP4 H.264 + WebM VP9, AVIF/WebP/JPEG posters.",
   "films": [
     {
       "film": "hashmrk/escritorio",
@@ -20,7 +20,7 @@
       "budget": 2500,
       "slot": "Showcase · computers",
       "title": "Escritorio (the desk)",
-      "note": "10 s, seamless: quick glides from part to part of the desk and drifting holds: Inicio, Cobranza, a dolly into «70% Recibido $9,775.00», a dissolve to Asistencia, Esta semana, back to Inicio. A softbox slides over the glass."
+      "note": "10 s, seamless: quick glides from part to part of the desk and drifting holds: Inicio, Cobranza, a dolly into what's missing («Pendiente $4,275.00 · 4 jugadores sin pagar»), out and across to Asistencia (no dissolve: round 7), Esta semana, back to Inicio. A softbox slides over the glass."
     },
     {
       "film": "hashmrk/escritorio",
@@ -61,6 +61,36 @@
       "slot": "Showcase · phones and beside the desk",
       "title": "Registrar un pago, 4:5",
       "note": "The same 9.5 s story, framed for a narrow frame (the whole form, the whole receipt)."
+    },
+    {
+      "film": "hashmrk/familia",
+      "format": "21:9",
+      "name": "familia-21x9",
+      "width": 1920,
+      "budget": 3200,
+      "slot": "Showcase · short wide windows",
+      "title": "La familia, 21:9",
+      "note": "The same 10.7 s, framed wide."
+    },
+    {
+      "film": "hashmrk/familia",
+      "format": "16:9",
+      "name": "familia-16x9",
+      "width": 1600,
+      "budget": 2500,
+      "slot": "Showcase · computers",
+      "title": "La familia (the phone, the family's side)",
+      "note": "10.7 s, round 7 (the owner: «let's make the phone film focus on the family side»): the app signed in as Sofía's mother. Inicio, Saturday's game «sin confirmar» → the game's page (when, where) → «Asistirá»: «✓ Enviada · hoy 18:30» → Balance: «Pendiente $850.00 · Cuota de octubre · vence 20 oct», and R-0113 in «Historial de pagos» → its receipt rises: «$850.00 · transferencia · Sofía Ramírez». Wraps on a cut back to the question."
+    },
+    {
+      "film": "hashmrk/familia",
+      "format": "4:5",
+      "name": "familia-4x5",
+      "width": 864,
+      "budget": 1800,
+      "slot": "Showcase · phones",
+      "title": "La familia, 4:5",
+      "note": "The same 10.7 s in a phone's frame (whole blocks: the game's page, the balance, the receipt)."
     },
     {
       "film": "hashmrk/escritorio-hero",
