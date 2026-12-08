@@ -59,6 +59,8 @@ scanner chapter and the «Tu semana» calendar-on-a-field disliked; no made-up r
   `ReceiptDocument` by a scratch script, see lessons → Real artifacts; the footer's HASHMRK mark left out of the picture
   until the brand ruling); «Tu semana» is the week's questions (`semana.js/css`). Old versions behind `?asistencia=escaner`
   and `?que=yardas|agenda`.
+- Delivered: flag-manager `claude/landing-media` at 57aff664 (media + proposal); the preview republished (version
+  1796773569-b97f); the hosted studio republished with familia (version 1796773687-44c5); the landing session messaged.
 
 ## Round 6 (2026-12-08): purpose, physical light, the tour's chapters — state
 
