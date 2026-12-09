@@ -47,8 +47,8 @@ changes; see lessons.md). They chose **concepts first**: directions as sketches,
 Their written round 7 notes never arrived (the brief's placeholder was left in); this is the whole review.
 
 - **The board**: «Klubu round 8 directions», their private claude.ai page, slug `c92d3e49-c1ce-4214-9f99-278aef20cfab`
-  (<https://claude.ai/artifact/Rqr2cqTC3g7bk1icJYw7er>), version 1796840372-7b5f. A copy of its files is in flag-manager
-  `claude/landing-media`, `.planning/design/brand-lab/landing-media/concepts-r8/`. It shows the measured problem (round
+  (<https://claude.ai/artifact/Rqr2cqTC3g7bk1icJYw7er>), version 1796840606-88d6. A copy of its files is in flag-manager
+  `claude/landing-media` (8b4acf78e), `.planning/design/brand-lab/landing-media/concepts-r8/`. It shows the measured problem (round
   7's holds; the grey black, 49/255 → 22), what is fixed whichever they pick, and three directions, each on the family
   film (a 1280 × 720 motion sketch at final quality) and on the page's two changed parts (live mock-ups of the tour
   and «Tu semana»):
