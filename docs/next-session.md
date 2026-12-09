@@ -40,6 +40,27 @@ branch `claude/tranche-p-build` of flag-manager, pages «Klubu Landing 32–36»
 - **Open for the owner**: the brand (no frame shows one; rename nothing until they rule), the demo club («Halcones
   Flag» in the films vs the page's «TU EQUIPO», whose tour plays «vs Halcones»), the band's Spanish lines (drafts).
 
+## Round 10 (2026-12-09, evening): the owner's notes on round 9 — state
+
+Notes and rulings in lessons.md («One thing moves at a time»). What changed, all in flag-manager `claude/landing-media`
+`.planning/design/brand-lab/landing-media/proposal-r4b/` (commit 8ab43d755) and the preview, except the film:
+
+- **Desk film** (`projects/hashmrk/films/escritorio/film.ts`): `glassRough` 0.05 → 0.6 removed the room's softbox edge
+  that lay across Asistencia and Esta semana as a dark wedge. 16:9, 21:9, 4:5 re-rendered (240 frames each, 4 lanes,
+  ~14 min), `npm run check` passed, kit within budgets (MP4 3161 / 2419 / 1792 KB). Round 7's frames are in
+  `out/hashmrk/escritorio-r7/` for before/after. Hosted studio republished: version 1796851687-3d16.
+- **«Tu semana»** (`semana10.js`/`.css`, replaces `semana9.*`): the field, still; one card per day (when · what · how it
+  went); a slow entrance once.
+- **The tour**: round 7's opening (whole phone at round 7's size) then a 1 s push-in to round 9's size; the figure
+  beside the phone holds the chapter's result (`?cifra=fija`, default; `cuenta` = counting); Asistencia framed once and
+  ending at the close (no season screen); Finanzas ends on «Pago registrado» (no share sheet, no PDF); the end-of-tour
+  stack overflow fixed. Chapters 8.7 / 9.4 / 20.6 s.
+- **Preview** «Klubu Landing · studio proposal (10)», version 1796852293-c28d. Landing session messaged.
+- Checked at 1453 × 576, 1440 × 900, 1280 × 720, 1920 × 1080, 402 × 760 and reduced motion, no page errors; the tour run
+  to its end and replayed; real-speed recordings (laptop 56 s, phone) and the desk film's three cuts sent to the owner.
+- **Next**: the owner's reaction; their direction for the films; the receipt PDF (app work, their call) could come back
+  as Finanzas' end; the open calls (brand, demo club «Halcones Flag» vs «TU EQUIPO», Spanish lines).
+
 ## Round 9 (2026-12-09, later): research, the tour cleaned up, «Tu semana» on the field — state
 
 The owner after round 8's concepts: «I do not want to change many things»; clean up and improve the tour; the films
