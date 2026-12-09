@@ -72,6 +72,8 @@ Their written round 7 notes never arrived (the brief's placeholder was left in);
 - The tour mock-ups use screenshots of the page's own tour scenes (asis.js, day theme), taken while it played.
 - **Nothing real changed**: no film in `films/` was touched, the kit, the preview (version 1796773569-b97f) and the
   hosted studio (1796773687-44c5) are round 7's. The hosted studio's `edits` collection was empty.
+- The landing session was told (send_message, priority later): round 7 not liked, hold off integrating it, the board's
+  link and folder, the two things that touch its page (the tour fitting 1453 × 576; «Tu semana» on real crops).
 - **Next**: when the owner picks, build it on main for real: every cut (16:9, 21:9, 4:5) of the family and desk films
   with the night grade and the new pace (and B's object shots if chosen: then ask whether the 5 % gate gets a per-film
   exception), the tour's two chapters and «Tu semana» in the proposal copy, the kit, the preview, the hosted studio,
