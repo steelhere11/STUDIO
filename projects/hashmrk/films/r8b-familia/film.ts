@@ -47,7 +47,7 @@ export default function r8bFamilia(edits: FilmEdits = {}): Film {
       { id: 'objA', label: 'Objeto · la pregunta', at: 0, pose: 'objA', drift: 'objA2' },
       { id: 'dive', label: 'Sin confirmar', at: 1.55, pose: 'open', glide: 0.7, ease: 'snap' },
       { id: 'event', label: 'El partido', at: 55 / 24 + CUT, pose: 'event' },
-      { id: 'ask', label: 'Asistirá', at: 2.7, pose: 'ask', glide: 0.4, ease: 'snap', drift: 'askIn' },
+      { id: 'ask', label: 'Asistirá', at: 2.7, pose: 'ask', drift: 'askIn' },
       { id: 'objB', label: 'Objeto · Balance', at: 94 / 24 + CUT, pose: 'objB', drift: 'objB2' },
       { id: 'receipt', label: 'Recibo', at: 5.25, pose: 'receipt', glide: 0.9, ease: 'snap' },
       { id: 'answer', label: '$850.00', at: 6.3, pose: 'answer', glide: 0.5, ease: 'snap', drift: 'answerIn' },

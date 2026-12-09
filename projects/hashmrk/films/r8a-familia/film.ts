@@ -49,9 +49,9 @@ export default function r8aFamilia(edits: FilmEdits = {}): Film {
     shots: [
       { id: 'open', label: 'Sin confirmar', at: 0, pose: 'open', drift: 'openIn' },
       { id: 'event', label: 'El partido', at: 1.0 + CUT, pose: 'event' },
-      { id: 'ask', label: 'Asistirá', at: 1.55, pose: 'ask', glide: 0.45, ease: 'snap', drift: 'askIn' },
+      { id: 'ask', label: 'Asistirá', at: 1.55, pose: 'ask', drift: 'askIn' },
       { id: 'balance', label: 'Balance', at: 68 / 24 + CUT, pose: 'balance', drift: 'balanceIn' },
-      { id: 'paid', label: 'R-0113', at: 3.55, pose: 'paid', glide: 0.45, ease: 'snap' },
+      { id: 'paid', label: 'R-0113', at: 3.45, pose: 'paid', glide: 0.8, ease: 'smoother' },
       { id: 'receipt', label: 'Recibo', at: 4.25, pose: 'receipt', glide: 0.75, ease: 'smoother' },
       { id: 'answer', label: '$850.00', at: 5.15, pose: 'answer', glide: 0.6, ease: 'snap', drift: 'answerIn' },
     ],
