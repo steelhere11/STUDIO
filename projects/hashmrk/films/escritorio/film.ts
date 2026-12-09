@@ -148,7 +148,11 @@ export default function escritorio(edits: FilmEdits = {}): Film {
     aberration: 0.0007,
     // Round 6: the studio (engine/studio-env.ts) in the glass and the aluminium frame; the room turns a little and
     // back once per loop (periodic, so the wrap stays seamless).
-    studio: { gain: 1, glass: 0.1, metal: 1, turn: 14 * Math.sin((2 * Math.PI * t) / duration), frame: [0.91, 0.92, 0.92], glassRough: 0.05, metalRough: 0.18, edge: 3 },
+    // Round 10 (owner, 2026-12-09: «a shadow in the desktop video … when the asistencia and esta semana cards are shown
+    // … distracting»): it was the room's edge in the glass. Glossy glass (roughness 0.05) mirrored one softbox's edge as
+    // a dark diagonal wedge over Asistencia and Esta semana. Rougher glass (0.6, an anti-glare screen) blurs the room into
+    // an even sheen: no edge, the metal frame still catches the light.
+    studio: { gain: 1, glass: 0.1, metal: 1, turn: 14 * Math.sin((2 * Math.PI * t) / duration), frame: [0.91, 0.92, 0.92], glassRough: 0.6, metalRough: 0.18, edge: 3 },
   });
   return {
     id: 'hashmrk/escritorio',
