@@ -40,6 +40,34 @@ branch `claude/tranche-p-build` of flag-manager, pages «Klubu Landing 32–36»
 - **Open for the owner**: the brand (no frame shows one; rename nothing until they rule), the demo club («Halcones
   Flag» in the films vs the page's «TU EQUIPO», whose tour plays «vs Halcones»), the band's Spanish lines (drafts).
 
+## Round 9 (2026-12-09, later): research, the tour cleaned up, «Tu semana» on the field — state
+
+The owner after round 8's concepts: «I do not want to change many things»; clean up and improve the tour; the films
+later, **with their direction** (don't touch them unasked); the yards calendar «wasn't too bad … can still be improved and
+thought through»; do it all through research and data (Awwwards, Mobbin, case studies, trending and popular apps' sites).
+Round 8's three directions are set aside (no pick). Rulings and findings in lessons.md.
+
+- **Research** (`research/r9/`: tools, the site list, the brief, `analysis.json`): 55 sites captured at 1453 × 576, 48
+  analysed by four review passes. Report: «Klubu round 9 research», the owner's private page, slug
+  `25237deb-b82e-4e65-b78b-b337c1f07c65` (<https://claude.ai/artifact/5azRyLcThbwWC5gZKLf2dz>), version 1796844142-1601;
+  a copy in flag-manager `claude/landing-media` `.planning/design/brand-lab/landing-media/research-r9/`. Screenshots are
+  not in git (recapture: `research/r9/README.md`).
+- **The tour** (flag-manager `claude/landing-media` `proposal-r4b/`, commit c13460778): fits 1453 × 576 (card 488 px),
+  bigger phone cropped by the card's foot with each scene's camera keeping the action in view (app text 6–7 → 9–12 px),
+  scenes pause with the bar (round 7's played on off screen) and on a tap, Asistencia ends on «62 % · Saúl Lara · el que
+  más falta», Partidos' figure follows the game. Files: tour2.css/js, asis.js, page.js (CRLF kept; diffs against Landing
+  36 regenerated).
+- **«Tu semana» on the field** (`semana9.js`/`.css`, `?que=campo`, the default): the week as a drive to Saturday's end
+  zone, a yellow «Hoy» line crossing it in 9 s, cards turning plan → result, «Ayer · Hoy · Mañana», fits the window; a tap
+  pauses/replays; phones: lengthwise. `?que=preguntas` (round 7), `?que=yardas` (round 6).
+- **Preview** «Klubu Landing · studio proposal (9)» (slug `01926709-73ad-48b1-8946-27ac27873699`), version
+  1796844207-8d0c. Hosted studio unchanged (no film changed): version 1796773687-44c5. Landing session messaged.
+- Real-speed recordings (laptop 55 s, phone) were sent to the owner; checked at 1453 × 576, 1440 × 900, 1920 × 1080 and
+  402 × 760 with no page errors.
+- **Next**: the owner's reaction to the tour and the field; their direction for the films (questions asked: which film,
+  the grade, one loop per chapter or one film, device or screen only); the open calls (brand, demo club «Halcones Flag» vs
+  «TU EQUIPO», Spanish lines). Round 8's sketches stay on `claude/r8-concepts` if a film direction picks from them.
+
 ## Round 8 (2026-12-09): concepts, waiting for the owner's pick — state
 
 The owner on round 7: «I honestly did not like the changes made» — **not premium, slow or static** (all of round 7's
