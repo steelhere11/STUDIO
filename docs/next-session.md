@@ -40,6 +40,43 @@ branch `claude/tranche-p-build` of flag-manager, pages «Klubu Landing 32–36»
 - **Open for the owner**: the brand (no frame shows one; rename nothing until they rule), the demo club («Halcones
   Flag» in the films vs the page's «TU EQUIPO», whose tour plays «vs Halcones»), the band's Spanish lines (drafts).
 
+## Round 8 (2026-12-09): concepts, waiting for the owner's pick — state
+
+The owner on round 7: «I honestly did not like the changes made» — **not premium, slow or static** (all of round 7's
+changes; see lessons.md). They chose **concepts first**: directions as sketches, then build only the one they pick.
+Their written round 7 notes never arrived (the brief's placeholder was left in); this is the whole review.
+
+- **The board**: «Klubu round 8 directions», their private claude.ai page, slug `c92d3e49-c1ce-4214-9f99-278aef20cfab`
+  (<https://claude.ai/artifact/Rqr2cqTC3g7bk1icJYw7er>), version 1796840372-7b5f. A copy of its files is in flag-manager
+  `claude/landing-media`, `.planning/design/brand-lab/landing-media/concepts-r8/`. It shows the measured problem (round
+  7's holds; the grey black, 49/255 → 22), what is fixed whichever they pick, and three directions, each on the family
+  film (a 1280 × 720 motion sketch at final quality) and on the page's two changed parts (live mock-ups of the tour
+  and «Tu semana»):
+  - **A «Ritmo»**: same story and framing, cut to the beat (7.25 s), the night grade; tour on its green card with the
+    whole phone and a CSS camera that follows each change; «Tu semana» one question at a time.
+  - **B «Objeto»**: the phone as a lit object in a dark studio for ~3 s, then dives into the screen (8 s); needs the
+    round 2 «set under 5 %» ruling relaxed for those shots; tour in a dark studio with the proof lifted off the
+    screen; «Tu semana» four answers in depth.
+  - **C «Titulares»**: macros only, a new one every ~0.6 s (7 s, 11 shots); the tour's figure as a 228 px headline;
+    «Tu semana» question in large type, the app's figure as the answer.
+  - Recommended: A for the page, with B's two object shots in the films.
+  - Common to all: «Tu semana» answered by real crops of the family capture (night), all four questions from the
+    family («¿A qué hora es el partido…?», «¿Cuánto debo, y para cuándo?», «¿Ya te llegó mi transferencia?»,
+    «¿Cuántas prácticas ha faltado Sofía?»). That brings «Halcones Flag» and Sofía onto the page (the demo-club call).
+- **The sketches' code**: studio branch `claude/r8-concepts` (not main: B fails the 5 % set gate on purpose, and CI
+  runs `npm run check` on main). `projects/hashmrk/films/r8{a,b,c}-familia/`, shared pieces in `r8a-familia/kit.ts`
+  (a clock over the capture, the night grade `nightLook`, measured boxes on the family capture, object poses). Rendered
+  with `--quality final --scale 0.6667 --draft` (1280 × 720, ~3.7 s/frame in three lanes, ~11 min for all three).
+  Motion: A mean 0.17 / max 1.55 / moving 39 %, 3 cuts; B 0.15 / 1.89 / 54 %, set > 5 % for 3.5 s (the object
+  shots); C 0.07 / 0.16 / 58 %, 10 cuts, macro drift 0.16 (just over 0.15).
+- The tour mock-ups use screenshots of the page's own tour scenes (asis.js, day theme), taken while it played.
+- **Nothing real changed**: no film in `films/` was touched, the kit, the preview (version 1796773569-b97f) and the
+  hosted studio (1796773687-44c5) are round 7's. The hosted studio's `edits` collection was empty.
+- **Next**: when the owner picks, build it on main for real: every cut (16:9, 21:9, 4:5) of the family and desk films
+  with the night grade and the new pace (and B's object shots if chosen: then ask whether the 5 % gate gets a per-film
+  exception), the tour's two chapters and «Tu semana» in the proposal copy, the kit, the preview, the hosted studio,
+  the landing session told.
+
 ## Round 7 (2026-12-08): the owner's notes on round 6 — state
 
 The owner («Much better»): the phone film on the family's side; no transition over the film; no pause button; the
