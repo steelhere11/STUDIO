@@ -40,6 +40,22 @@ branch `claude/tranche-p-build` of flag-manager, pages «Klubu Landing 32–36»
 - **Open for the owner**: the brand (no frame shows one; rename nothing until they rule), the demo club («Halcones
   Flag» in the films vs the page's «TU EQUIPO», whose tour plays «vs Halcones»), the band's Spanish lines (drafts).
 
+## Round 11 (2026-12-10): the owner's notes on round 10 — state
+
+Rulings in lessons.md («Say less, and say it with data»). All in flag-manager `claude/landing-media` (commit 70e33b933,
+`proposal-r4b/` and `research-r11/`) and the preview; no film changed (hosted studio still 1796851687-3d16).
+
+- **«La constancia»** (`constancia.js`/`.css`, `?que=constancia` default, `?que=ninguna` removes the section): four
+  steps, each «what Klubu shows» + a sourced figure (10 % Rogers & Feller 2018 · 14 % Medina 2021 · 7× Raysmith & Drew
+  2016 · 14 studies Drew et al. 2017) + a footnote on the limits. Research notes: `research/r11/README.md`.
+- **The tour**: catch phrases and one short line per chapter, one «Unirme a la lista» button; no figure, no paragraphs.
+  The films' section line is «Tú, en la computadora. Cada familia, en su teléfono.»
+- **Preview** «Klubu Landing · studio proposal (11)», version 1796875553-1ea5. Landing session messaged.
+- Checked at 1453 × 576, 1440 × 900, 1280 × 720, 1920 × 1080, 402 × 760, night, reduced motion, the tour's end and replay;
+  no page errors. Real-speed recordings sent.
+- **Next**: the owner's reaction to the section and the copy; whether to query their own data (attendance vs results,
+  anonymised) for a flag-football line; the Spanish lines; films' direction; brand and demo club.
+
 ## Round 10 (2026-12-09, evening): the owner's notes on round 9 — state
 
 Notes and rulings in lessons.md («One thing moves at a time»). What changed, all in flag-manager `claude/landing-media`
